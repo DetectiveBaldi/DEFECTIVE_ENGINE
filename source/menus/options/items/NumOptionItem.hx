@@ -26,13 +26,13 @@ class FloatOptionItem extends VarOptionItem<Float>
     public function new(x:Float = 0.0, y:Float = 0.0, title:String, description:String, option:String, min:Float, max:Float, step:Float, emptyTextStr:String, fullTextStr:String,
         displayType:NumOptionDisplayType):Void
     {
-        super(x, y, '${title}:', description, option);
+        super(x, y, title, description, option);
 
         type = INT;
 
         valueText = new AtlasText(0.0, 0.0, "");
 
-        valueText.x = titleText.x + titleText.width + 25.0;
+        valueText.x = titleText.x + titleText.width;
 
         add(valueText);
 
@@ -119,16 +119,18 @@ class FloatOptionItem extends VarOptionItem<Float>
 
     public function getValueString():String
     {
+        var v:String = ": ";
+
         if (value == min && emptyTextStr != "")
-            return emptyTextStr;
+            return v + emptyTextStr;
 
         if (value == max && fullTextStr != "")
-            return fullTextStr;
+            return v + fullTextStr;
 
         if (displayType == DEFAULT)
-            return Std.string(value);
+            return v + Std.string(value);
 
-        return '${Math.round((value / max) * 100.0)}%';
+        return '${v}${Math.round((value / max) * 100.0)}%';
     }
 }
 
@@ -153,13 +155,13 @@ class IntOptionItem extends VarOptionItem<Int>
     public function new(x:Float = 0.0, y:Float = 0.0, title:String, description:String, option:String, min:Int, max:Int, step:Int, emptyTextStr:String, fullTextStr:String,
         displayType:NumOptionDisplayType):Void
     {
-        super(x, y, '${title}:', description, option);
+        super(x, y, title, description, option);
 
         type = INT;
 
         valueText = new AtlasText(0.0, 0.0, "");
 
-        valueText.x = titleText.x + titleText.width + 25.0;
+        valueText.x = titleText.x + titleText.width;
 
         add(valueText);
 
@@ -246,16 +248,18 @@ class IntOptionItem extends VarOptionItem<Int>
 
     public function getValueString():String
     {
+        var v:String = ": ";
+
         if (value == min && emptyTextStr != "")
-            return emptyTextStr;
+            return v + emptyTextStr;
 
         if (value == max && fullTextStr != "")
-            return fullTextStr;
-        
-        if (displayType == DEFAULT)
-            return Std.string(value);
+            return v + fullTextStr;
 
-        return '${Math.round((value / max) * 100.0)}%';
+        if (displayType == DEFAULT)
+            return v + Std.string(value);
+
+        return '${v}${Math.round((value / max) * 100.0)}%';
     }
 }
 

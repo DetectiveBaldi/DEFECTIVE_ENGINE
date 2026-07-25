@@ -16,6 +16,8 @@ import music.Conductor;
 
 using StringTools;
 
+using flixel.util.FlxDestroyUtil;
+
 class NoteSpawner extends FlxBasic
 {
     public var beatDispatcher:IBeatDispatcher;
@@ -32,11 +34,11 @@ class NoteSpawner extends FlxBasic
 
     public var strumlines:Array<Strumline>;
 
-    public var notes:FlxTypedGroup<Note>;
+    public var notes:Array<Note>;
 
-    public var sustains:FlxTypedGroup<Sustain>;
+    public var sustains:Array<Sustain>;
 
-    public var trails:FlxTypedGroup<SustainTrail>;
+    public var trails:Array<SustainTrail>;
 
     public var noteIndex:Int;
 
@@ -52,11 +54,11 @@ class NoteSpawner extends FlxBasic
 
         strumlines = new Array<Strumline>();
 
-        notes = new FlxTypedGroup<Note>();
+        notes = new Array<Note>();
 
-        sustains = new FlxTypedGroup<Sustain>();
+        sustains = new Array<Sustain>();
 
-        trails = new FlxTypedGroup<SustainTrail>();
+        trails = new Array<SustainTrail>();
 
         noteIndex = 0;
     }
@@ -71,16 +73,16 @@ class NoteSpawner extends FlxBasic
 
             var strumline:Strumline = strumlines[customNoteData.lane];
 
-            var spawnDistanceMs:Float = camera.height / 0.45 / Math.max(1.0, strumline.scrollSpeed);
+            var spawnDistanceMs:Float = camera.height / 0.45 / strumline.scrollSpeed;
 
-            if (customNoteData.time > conductor.time + spawnDistanceMs)
+            if (customNoteData.time >= conductor.time + spawnDistanceMs)
                 break;
 
             var note:Note = null;
 
-            for (i in 0 ... notes.members.length)
+            for (i in 0 ... notes.length)
             {
-                var loopNote:Note = notes.members[i];
+                var loopNote:Note = notes[i];
 
                 if (!loopNote.exists && customNoteData.kind.type == loopNote.kind.type)
                 {
@@ -101,7 +103,8 @@ class NoteSpawner extends FlxBasic
 
             note.strumline = strumline;
             
-            notes.add(note);
+            if (!notes.contains(note))
+                notes.push(note);
 
             strumline.notes.add(note);
 
@@ -111,11 +114,11 @@ class NoteSpawner extends FlxBasic
             {
                 var sustain:Sustain = null;
 
-                for (i in 0 ... sustains.members.length)
+                for (i in 0 ... sustains.length)
                 {
-                    var loopSustain:Sustain = sustains.members[i];
+                    var loopSustain:Sustain = sustains[i];
 
-                    if (!loopSustain.exists && note.frames.parent == loopSustain.frames.parent)
+                    if (!loopSustain.exists)
                     {
                         sustain = loopSustain;
                         
@@ -124,7 +127,7 @@ class NoteSpawner extends FlxBasic
                 }
 
                 if (sustain == null)
-                    sustain = sustains.recycle(null, sustainFactory);
+                    sustain = sustainFactory();
 
                 sustain.frames = note.frames;
 
@@ -136,7 +139,8 @@ class NoteSpawner extends FlxBasic
 
                 sustain.note = note;
 
-                sustains.add(sustain);
+                if (!sustains.contains(sustain))
+                    sustains.push(sustain);
 
                 strumline.sustains.add(sustain);
 
@@ -144,11 +148,11 @@ class NoteSpawner extends FlxBasic
 
                 var trail:SustainTrail = null;
 
-                for (i in 0 ... trails.members.length)
+                for (i in 0 ... trails.length)
                 {
-                    var loopTrail:SustainTrail = trails.members[i];
+                    var loopTrail:SustainTrail = trails[i];
 
-                    if (!loopTrail.exists && sustain.frames.parent == loopTrail.frames.parent)
+                    if (!loopTrail.exists)
                     {
                         trail = loopTrail;
 
@@ -157,7 +161,7 @@ class NoteSpawner extends FlxBasic
                 }
 
                 if (trail == null)
-                    trail = trails.recycle(null, trailFactory);
+                    trail = trailFactory();
 
                 trail.frames = sustain.frames;
 
@@ -171,7 +175,8 @@ class NoteSpawner extends FlxBasic
 
                 trail.note = note;
 
-                trails.add(trail);
+                if (!trails.contains(trail))
+                    trails.push(trail);
 
                 strumline.trails.add(trail);
 
@@ -190,11 +195,11 @@ class NoteSpawner extends FlxBasic
 
         strumlines = null;
 
-        notes.destroy();
+        notes = notes.destroyArray();
 
-        sustains.destroy();
-        
-        trails.destroy();
+        sustains = sustains.destroyArray();
+
+        trails = trails.destroyArray();
     }
 
     /**

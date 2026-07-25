@@ -35,7 +35,7 @@ using StringTools;
 using tools.AlignTools;
 using tools.ArrayTools;
 
-class Strumline extends FlxGroup
+class Strumline extends FlxTypedSpriteGroup<Strum>
 {
     public var beatDispatcher:IBeatDispatcher;
 
@@ -55,8 +55,6 @@ class Strumline extends FlxGroup
 
     public var keysHeld:Array<Bool>;
 
-    public var strums:FlxTypedSpriteGroup<Strum>;
-
     public var strumSpacing(default, set):Float;
 
     @:noCompletion
@@ -66,9 +64,9 @@ class Strumline extends FlxGroup
 
         var j:Int = 0;
 
-        for (i in 0 ... strums.members.length)
+        for (i in 0 ... members.length)
         {
-            var strum:Strum = strums.members[i];
+            var strum:Strum = members[i];
 
             if (strum.direction == -1.0)
                 continue;
@@ -82,8 +80,6 @@ class Strumline extends FlxGroup
     }
 
     public var notes:FlxTypedGroup<Note>;
-
-    public var notesToRemove:Array<Note>;
 
     public var sustains:FlxTypedGroup<Sustain>;
 
@@ -105,7 +101,13 @@ class Strumline extends FlxGroup
 
     public var ghostTapEvent:GhostTapEvent;
 
+    public var hitSound:FlxSound;
+
+    public var missSound:FlxSound;
+
     public var noteSplashes:FlxTypedGroup<NoteSplash>;
+
+    public var notesToRemove:Array<Note>;
 
     public var scrollSpeed:Float;
 
@@ -133,7 +135,9 @@ class Strumline extends FlxGroup
 
         this.beatDispatcher = beatDispatcher;
 
-        setKeyCount(keyCount);
+        this.keyCount = keyCount;
+
+        keyParams = KeyParams.build(Json.parse(Assets.getText(Paths.json(Paths.data('data/KeyParams/${keyCount}k')))));
 
         keysToCheck = new Map<Int, Array<Int>>();
 
@@ -143,31 +147,13 @@ class Strumline extends FlxGroup
 
         getKeysHeld();
 
-        strums = new FlxTypedSpriteGroup<Strum>();
-
-        add(strums);
-
         regenStrums();
 
         notes = new FlxTypedGroup<Note>();
 
-        notes.active = false;
-
-        add(notes);
-
-        notesToRemove = new Array<Note>();
-
         sustains = new FlxTypedGroup<Sustain>();
 
-        sustains.active = false;
-
-        insert(members.indexOf(notes), sustains);
-
         trails = new FlxTypedGroup<SustainTrail>();
-
-        trails.active = false;
-
-        insert(members.indexOf(notes), trails);
 
         onNoteSpawn = new FlxTypedSignal<(note:Note)->Void>();
 
@@ -185,12 +171,20 @@ class Strumline extends FlxGroup
 
         ghostTapEvent = new GhostTapEvent();
 
-        if (Options.noteSplashOpacity != 0.0)
-        {
-            noteSplashes = new FlxTypedGroup<NoteSplash>();
+        if (Options.hitSoundVolume != 0.0)
+            hitSound = FlxG.sound.create(AssetCache.getSound("game/GameState/hit")).setup(Options.hitSoundVolume);
 
-            add(noteSplashes);
-        }
+        for (i in 0 ... 3)
+            AssetCache.getSound('game/GameState/miss-${i}');
+
+        missSound = FlxG.sound.create(AssetCache.getSound("game/GameState/miss-0"));
+
+        if (Options.noteSplashOpacity != 0.0)
+            AssetCache.getGraphic("game/notes/NoteSplash/default");
+        
+        noteSplashes = new FlxTypedGroup<NoteSplash>();
+
+        notesToRemove = new Array<Note>();
 
         charList = new Array<Character>();
 
@@ -233,12 +227,16 @@ class Strumline extends FlxGroup
 
                         var notesInDirection:Array<Note> = notes.members.filter((note:Note) -> note.direction == direction && note.isHittable());
 
+                        #if SPAM_INPUTS
+                        var notesToHit:Array<Note> = notesInDirection;
+                        #else
                         var note:Note = notesInDirection.first((note:Note) -> !note.skipHit);
 
                         if (note == null)
                             note = notesInDirection[0];
 
-                        var notesToHit = notesInDirection.filter((loopNote:Note) -> loopNote.time == note.time);
+                        var notesToHit:Array<Note> = notesInDirection.filter((loopNote:Note) -> loopNote.time == note.time);
+                        #end
 
                         if (notesToHit.length == 0)
                             ghostTap(strum.direction);
@@ -274,7 +272,7 @@ class Strumline extends FlxGroup
 
             var hasMissed:Bool = conductor.time > note.time + Rating.latestTiming;
 
-            if ((note.status == IDLE || note.status == FAILING) && hasMissed)
+            if (note.status == IDLE && hasMissed)
                 noteMiss(note);
 
             var hasExpired:Bool = conductor.time > note.time + note.length + Rating.latestTiming;
@@ -290,7 +288,11 @@ class Strumline extends FlxGroup
                 continue;
 
             if (isHoldingNote(note))
+            {
+                note.unholdTime = Math.max(0.0, note.unholdTime - 1000.0 * elapsed);
+
                 holdSustainNote(note, note.sustain);
+            }
             else
             {
                 if (note.status == HIT && note.status != FAILING)
@@ -306,7 +308,7 @@ class Strumline extends FlxGroup
 
                     note.unholdTime += 1000.0 * elapsed;
 
-                    if (note.unholdTime >= Rating.latestTiming)
+                    if (note.unholdTime >= 500.0)
                         noteMiss(note);
                 }
             }
@@ -315,7 +317,17 @@ class Strumline extends FlxGroup
                 finishSustainNote(note);
         }
 
-        notes.update(elapsed);
+        if (notes.exists && notes.active)
+            notes.update(elapsed);
+
+        if (sustains.exists && sustains.active)
+            sustains.update(elapsed);
+
+        if (trails.exists && trails.active)
+            trails.update(elapsed);
+
+        if (noteSplashes.exists && noteSplashes.active)
+            noteSplashes.update(elapsed);
 
         for (i in 0 ... notesToRemove.length)
         {
@@ -325,10 +337,23 @@ class Strumline extends FlxGroup
         }
 
         notesToRemove.resize(0);
+    }
 
-        sustains.update(elapsed);
+    override function draw():Void
+    {
+        super.draw();
 
-        trails.update(elapsed);
+        if (sustains.exists && sustains.visible)
+            sustains.draw();
+
+        if (trails.exists && trails.visible)
+            trails.draw();
+
+        if (notes.exists && notes.visible)
+            notes.draw();
+
+        if (noteSplashes.exists && noteSplashes.visible)
+            noteSplashes.draw();
     }
 
     override function destroy():Void
@@ -355,6 +380,12 @@ class Strumline extends FlxGroup
         keyCount = v;
 
         keyParams = KeyParams.build(Json.parse(Assets.getText(Paths.json(Paths.data('data/KeyParams/${keyCount}k')))));
+
+        getKeysToCheck();
+
+        getKeysHeld();
+
+        regenStrums();
     }
 
     public function convertDirectionToAnimIndex(direction:Int, base4:Bool = false):Int
@@ -424,10 +455,10 @@ class Strumline extends FlxGroup
     {
         direction %= keyCount;
 
-        var value:Strum = strums.members.first((strum:Strum) -> strum.direction == direction);
+        var value:Strum = members.first((strum:Strum) -> strum.direction == direction);
 
         if (value == null)
-            value = strums.members[0];
+            value = members[0];
 
         return value;
     }
@@ -457,9 +488,9 @@ class Strumline extends FlxGroup
 
     public function regenStrums():Void
     {
-        for (i in 0 ... strums.members.length)
+        for (i in 0 ... members.length)
         {
-            var strum:Strum = strums.members[i];
+            var strum:Strum = members[i];
 
             strum.direction = -1;
 
@@ -470,7 +501,7 @@ class Strumline extends FlxGroup
 
         for (i in 0 ... keyCount)
         {
-            var strum:Strum = strums.recycle(null, strumFactory);
+            var strum:Strum = recycle(null, strumFactory);
 
             strum.direction = i;
 
@@ -483,14 +514,14 @@ class Strumline extends FlxGroup
 
             strum.animation.play('${convertDirectionToAnim(strum.direction).toLowerCase()}Static');
 
-            strums.add(strum);
+            add(strum);
         }
 
-        ArraySort.sort(strums.members, sortStrums);
+        ArraySort.sort(members, sortStrums);
 
-        for (i in 0 ... strums.members.length)
+        for (i in 0 ... members.length)
         {
-            var strum:Strum = strums.members[i];
+            var strum:Strum = members[i];
 
             strum.scale.set(strumScale, strumScale);
 
@@ -500,7 +531,7 @@ class Strumline extends FlxGroup
 
             strum.centerOffsets();
 
-            strum.setPosition(strums.x, strums.y);
+            strum.setPosition(x, y);
         }
 
         strumSpacing = keyParams.strumSpacing;
@@ -516,6 +547,8 @@ class Strumline extends FlxGroup
 
         note.status = HIT;
 
+        note.playHitSound = noteHitEvent.playHitSound;
+
         note.playSplash = noteHitEvent.playSplash;
         
         if (!botplay)
@@ -524,6 +557,9 @@ class Strumline extends FlxGroup
 
             strum.animation.play('${convertDirectionToAnim(note.direction).toLowerCase()}Confirm', true);
         }
+
+        if (note.playHitSound)
+            playHitSound();
 
         if (note.isSustain)
             resizeSustainNote(note);
@@ -625,8 +661,6 @@ class Strumline extends FlxGroup
         
         note.status = HIT;
 
-        note.unholdTime = 0.0;
-
         playCharSingAnims(note, note.direction, false, true);
 
         setVocalsVolume(1.0);
@@ -637,18 +671,11 @@ class Strumline extends FlxGroup
         setStrumActive(note.direction, true);
 
         if (note.status == HIT)
+        {
             queueNoteRemove(note);
 
-        if (note.unholdTime == 0.0)
-        {
             if (note.playSplash)
                 playSplash(note);
-        }
-        else
-        {
-            var anim:String = '${convertDirectionToAnim(note.direction).toLowerCase()}Static';
-
-            note.strum.animation.play(anim, true);
         }
 
         if (isCharacterAvailable(note))
@@ -669,6 +696,18 @@ class Strumline extends FlxGroup
 
             setVocalsVolume(0.0);
         }
+    }
+
+    public function playHitSound():Void
+    {
+        hitSound.play(true);   
+    }
+
+    public function playMissSound():Void
+    {
+        missSound.load(AssetCache.getSound('game/GameState/miss-${FlxG.random.int(0, 2)}')).setup(0.15);
+
+        missSound.play();
     }
 
     public function splashFactory():NoteSplash
@@ -881,10 +920,5 @@ class Strumline extends FlxGroup
             if (sound != null)
                 sound.volume = volume;
         }
-    }
-
-    public function playMissSound():Void
-    {
-        FlxG.sound.play(AssetCache.getSound('game/GameState/noteMiss${FlxG.random.int(0, 2)}'), 0.15);
     }
 }

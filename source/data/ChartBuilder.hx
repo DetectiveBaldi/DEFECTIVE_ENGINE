@@ -9,7 +9,6 @@ import core.Paths;
 import data.LevelData;
 import data.chart.converters.FNFChartConverter;
 import data.chart.converters.LeatherChartConverter;
-import data.chart.converters.Psych0_3_2ChartConverter;
 import data.chart.converters.PsychChartConverter;
 
 using StringTools;
@@ -49,12 +48,7 @@ class ChartBuilder
                     eventsFilePath = '${prefix}/events${suffix}.json';
 
                 if (Reflect.hasField(data.song, "song"))
-                {
-                    if (Reflect.hasField(data.song, "keyCount"))
-                        return LeatherChartConverter.buildFromFiles(chartFilePath, eventsFilePath);
-                    else
-                        return Psych0_3_2ChartConverter.buildFromFiles(chartFilePath, eventsFilePath);
-                }
+                    return LeatherChartConverter.buildFromFiles(chartFilePath, eventsFilePath);
                 else
                     return PsychChartConverter.buildFromFiles(chartFilePath, eventsFilePath);
             }

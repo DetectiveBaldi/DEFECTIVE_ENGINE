@@ -29,7 +29,7 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
 
         valueText.text = getValueString();
 
-        valueText.x = titleText.x + valueText.fontData.maxWidth * 6.0;
+        valueText.x = titleText.x + titleText.width + titleText.fontData.maxWidth;
 
         add(valueText);
 
@@ -59,6 +59,8 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
             {
                 FlxG.sound.soundTrayEnabled = false;
 
+                InitState.fullscreenPlugin.active = false;
+
                 description = "Press a key to update this keybind. Hold BACKSPACE to\nreset, or ESCAPE to delete.";
 
                 status = LOCKED;
@@ -83,6 +85,8 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
                 {
                     FlxG.sound.soundTrayEnabled = true;
 
+                    InitState.fullscreenPlugin.active = true;
+
                     status = ENABLED;
 
                     valueText.text = getValueString();
@@ -106,6 +110,8 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
                         if (holdTime >= 3.0)
                         {
                             FlxG.sound.soundTrayEnabled = true;
+
+                            InitState.fullscreenPlugin.active = true;
 
                             status = ENABLED;
 
@@ -141,6 +147,8 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
                 {
                     FlxG.sound.soundTrayEnabled = true;
 
+                    InitState.fullscreenPlugin.active = true;
+
                     status = ENABLED;
 
                     description = "";
@@ -164,6 +172,8 @@ class KeybindOptionItem extends VarOptionItem<Array<Int>>
         super.destroy();
 
         FlxG.sound.soundTrayEnabled = true;
+
+        InitState.fullscreenPlugin.active = true;
     }
 
     override function getValue():Array<Int>

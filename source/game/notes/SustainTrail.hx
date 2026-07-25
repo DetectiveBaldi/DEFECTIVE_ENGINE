@@ -2,6 +2,8 @@ package game.notes;
 
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxFrame;
+import flixel.math.FlxRect;
+import flixel.util.FlxDestroyUtil;
 
 using tools.AlignTools;
 
@@ -47,12 +49,27 @@ class SustainTrail extends FlxSprite
 
         updateHitbox();
 
-        setPosition(this.getCenterX(sustain),  sustain.y + sustain.height);
+        setPosition(this.getCenterX(sustain), sustain.y + sustain.height);
 
         if (downscroll)
             y = sustain.y - height;
 
         alpha = sustain.alpha;
+    }
+
+    override function destroy():Void
+    {
+        super.destroy();
+
+        clipRect = FlxDestroyUtil.put(clipRect);
+    }
+
+    @:noCompletion
+    override function set_clipRect(v:FlxRect):FlxRect
+    {
+        clipRect = v;
+
+        return v;
     }
 
     public function addAnimations():Void

@@ -88,13 +88,13 @@ class Countdown extends FlxGroup implements ISequenceHandler
 
         add(sprite);
 
-        threeSound = FlxG.sound.load(AssetCache.getSound("ui/Countdown/three"), 0.65);
+        threeSound = FlxG.sound.create(AssetCache.getSound("ui/Countdown/three")).setup(0.65);
 
-        twoSound = FlxG.sound.load(AssetCache.getSound("ui/Countdown/two"), 0.65);
+        twoSound = FlxG.sound.create(AssetCache.getSound("ui/Countdown/two")).setup(0.65);
 
-        oneSound = FlxG.sound.load(AssetCache.getSound("ui/Countdown/one"), 0.65);
+        oneSound = FlxG.sound.create(AssetCache.getSound("ui/Countdown/one")).setup(0.65);
 
-        goSound = FlxG.sound.load(AssetCache.getSound("ui/Countdown/go"), 0.65);
+        goSound = FlxG.sound.create(AssetCache.getSound("ui/Countdown/go")).setup(0.65);
     }
 
     override function destroy():Void
@@ -103,7 +103,13 @@ class Countdown extends FlxGroup implements ISequenceHandler
 
         conductor?.onBeatHit?.remove(beatHit);
 
-        stopSounds();
+        threeSound.destroy();
+
+        twoSound.destroy();
+
+        oneSound.destroy();
+
+        goSound.destroy();
     }
 
     public function beatHit(beat:Int):Void
@@ -148,24 +154,5 @@ class Countdown extends FlxGroup implements ISequenceHandler
         }
 
         tick++;
-    }
-
-    public function stopSounds():Void
-    {
-        threeSound.stop();
-
-        twoSound.stop();
-
-        oneSound.stop();
-
-        goSound.stop();
-
-        threeSound.destroy();
-
-        twoSound.destroy();
-
-        oneSound.destroy();
-
-        goSound.destroy();
     }
 }

@@ -15,8 +15,6 @@ class Playlist
 
         LevelData.list.push({week: null, name: "Colossal Might"});
 
-        LevelData.list.push({week: null, name: "Disassembler"});
-
         LevelData.list.push({week: null, name: "Disturbance"});
 
         LevelData.list.push({week: null, name: "Enormous Dimension Collapse"});
@@ -57,21 +55,17 @@ class Playlist
 
         LevelData.list.push({week: null, name: "Space Breaker"});
 
-        LevelData.list.push({week: null, name: "Super Saiyan"});
-
         LevelData.list.push({week: null, name: "Taimuresu"});
-
-        LevelData.list.push({week: null, name: "Talladega"});
 
         LevelData.list.push({week: null, name: "Test"});
 
         LevelData.list.push({week: null, name: "Thorns"});
 
-        LevelData.list.push({week: null, name: "Thunderstorm"});
-
         LevelData.list.push({week: null, name: "Twofold Tension"});
 
         LevelData.list.push({week: null, name: "Ultra Instinct"});
+
+        LevelData.list.push({week: null, name: "Universal Annihilator"});
 
         LevelData.list.push({week: null, name: "Voiid Final Destination God"});
     }

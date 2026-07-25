@@ -17,25 +17,34 @@ using tools.ArrayTools;
 
 class AssetCache
 {
-    public static var lastState:Class<FlxState>;
+    static var _lastStateCls:Class<FlxState>;
 
-    public static var graphics:Map<String, FlxGraphic>;
+    public static var graphics(default, null):Map<String, FlxGraphic> = new Map<String, FlxGraphic>();
 
-    public static var sounds:Map<String, Sound>;
+    public static var sounds(default, null):Map<String, Sound> = new Map<String, Sound>();
 
-    public static var music:Map<String, Sound>;
+    public static var music(default, null):Map<String, Sound> = new Map<String, Sound>();
+
+    public static var forceInvalidateCache:Bool;
 
     public static function init():Void
     {
-        graphics = new Map<String, FlxGraphic>();
+        FlxG.signals.preStateSwitch.add(resetLastState);
 
-        sounds = new Map<String, Sound>();
+        FlxG.signals.preStateCreate.add(clearIfNewTargetState);
+    }
 
-        music = new Map<String, Sound>();
+    static function resetLastState():Void
+    {
+        _lastStateCls = Type.getClass(FlxG.state);
+    }
 
-        FlxG.signals.preStateSwitch.add(() -> lastState = Type.getClass(FlxG.state));
+    static function clearIfNewTargetState(target:FlxState):Void
+    {
+        var typeOfTarget:Class<FlxState> = Type.getClass(target);
 
-        FlxG.signals.preStateCreate.add((nextState:FlxState) -> {if (lastState != Type.getClass(nextState)) clearCaches();});
+        if (_lastStateCls != typeOfTarget || forceInvalidateCache)
+            clearCaches();
     }
 
     public static overload inline extern function getGraphic(path:String, gpuCaching:Bool = true):FlxGraphic
@@ -134,9 +143,10 @@ class AssetCache
         var sound:Sound = sounds[path];
 
         @:privateAccess
-        if (FlxG.sound.defaultSoundGroup.sounds.first((usedSound:FlxSound) -> usedSound._sound == sound
-            && usedSound.persist) != null)
+        {
+            if (FlxG.sound.list.members.first((snd:FlxSound) -> snd._sound == sound) != null)
                 return;
+        }
 
         sound.close();
 
@@ -154,9 +164,13 @@ class AssetCache
         var sound:Sound = music[path];
 
         @:privateAccess
-        if (FlxG.sound.defaultSoundGroup.sounds.first((usedSound:FlxSound) -> usedSound._sound == sound
-            && usedSound.persist) != null)
+        {
+            if (FlxG.sound.music._sound == sound)
                 return;
+            
+            if (FlxG.sound.list.members.first((snd:FlxSound) -> snd._sound == sound) != null)
+                return;
+        }
 
         sound.close();
 

@@ -3,6 +3,8 @@ package game.notes;
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxFrame;
 import flixel.math.FlxMath;
+import flixel.math.FlxRect;
+import flixel.util.FlxDestroyUtil;
 
 import game.notes.Note.NoteStatus;
 import music.Conductor;
@@ -19,6 +21,14 @@ class Sustain extends FlxSprite
     function get_conductor():Conductor
     {
         return note.conductor;
+    }
+
+    public var trail(get, never):SustainTrail;
+
+    @:noCompletion
+    function get_trail():SustainTrail
+    {
+        return note.trail;
     }
 
     public var downscroll(get, never):Bool;
@@ -50,7 +60,9 @@ class Sustain extends FlxSprite
         if (note.status == HIT)
             length -= conductor.time - note.renderTime;
 
-        var newHeight:Float = Math.max(0.0, length * 0.45 * note.strumline.scrollSpeed);
+        var newHeight:Float = length * 0.45 * note.strumline.scrollSpeed;
+
+        newHeight += note.height * 0.5;
 
         setGraphicSize(frameWidth * note.scale.x, newHeight);
 
@@ -59,7 +71,7 @@ class Sustain extends FlxSprite
         setPosition(this.getCenterX(note), note.y + note.height * 0.5);
 
         if (downscroll)
-            y -= newHeight;
+            y = note.y + note.height * 0.5 - height;
 
         alpha = 1.0;
         
@@ -67,10 +79,15 @@ class Sustain extends FlxSprite
         {
             var status:NoteStatus = note.status;
 
+            if (conductor.time > note.time)
+
             switch (status:NoteStatus)
             {
                 case IDLE:
-                    alpha = (conductor.time > note.time) ? FlxMath.remapToRange(conductor.time - note.time, 0.0, Rating.latestTiming, 1.0, 0.5) : 1.0;
+                {
+                    if (conductor.time > note.time)
+                        alpha = FlxMath.remapToRange(conductor.time - note.time, 0.0, Rating.latestTiming, 1.0, 0.5);
+                }
 
                 case HIT:
                     alpha = 1.0;
@@ -84,6 +101,21 @@ class Sustain extends FlxSprite
                 default:
             }
         }
+    }
+
+    override function destroy():Void
+    {
+        super.destroy();
+
+        clipRect = FlxDestroyUtil.put(clipRect);
+    }
+
+    @:noCompletion
+    override function set_clipRect(v:FlxRect):FlxRect
+    {
+        clipRect = v;
+
+        return v;
     }
 
     public function addAnimations():Void

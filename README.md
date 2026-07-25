@@ -6,8 +6,8 @@ Defective Engine is a custom Friday Night Funkin' engine that offers an efficien
 
 ## Credits
 - [Detective Baldi](https://x.com/DetectiveBaldi): Programming
-- [KayipKux](https://x.com/KayipKux): Artist and composer
-- [BerryBoggle](https://www.youtube.com/@Berry_): Artist and composer
+- [KayipKux](https://x.com/KayipKux): Composer, artist, and sound design
+- [BerryBoggle](https://www.youtube.com/@Berry_): Composer, artist
 - [Sword352](https://github.com/Sword352): Programming help
 - [The Funkin' Crew Inc.](https://github.com/FunkinCrew): Created the original game
 
@@ -32,15 +32,17 @@ Other:
 ## Building
 Follow these steps to build the game:
 1. Install [Haxe](https://haxe.org/).
+2. Complete haxelib setup by running `haxelib setup` in a command prompt.
 2. Install the required libraries by running the following commands:
    - `hxcpp`: `haxelib git hxcpp https://github.com/HaxeFoundation/hxcpp`
    - `lime`: `haxelib install lime`
    - `openfl`: `haxelib install openfl`
+   - `haxeui-core`: `haxelib git haxeui-core https://github.com/haxeui/haxeui-core`
+   - `haxeui-theme-retro-block`: `haxelib git haxeui-theme-retro-block https://github.com/haxeui/haxeui-theme-retro-block`
    - `flixel`: `haxelib install flixel`
    - `flixel-addons`: `haxelib install flixel-addons`
-   - `haxeui-core`: `haxelib git haxeui-core https://github.com/haxeui/haxeui-core`
    - `haxeui-flixel`: `haxelib git haxeui-flixel https://github.com/haxeui/haxeui-flixel`
-3. Build the game by running the following command in a command prompt: `haxelib run lime build target` (replace "target" with your desired target, like cpp, hl, or html5).
+4. Finish building the game by running `lime build target` (replace "target" with your desired target, like cpp, hl, or html5) in a command prompt.
 
 ## Contributing
 Bug reports and feature requests through the issues tab are welcomed! Pull requests are fine too, however preferably they are small in size (bug fixes or quick optimizations). Otherwise, please create your proposal as an issue to gather feedback.

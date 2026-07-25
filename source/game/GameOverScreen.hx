@@ -105,13 +105,13 @@ class GameOverScreen extends FlxSubState implements ISequenceHandler implements 
 
         add(deadCharacter);
 
-        tune = FlxG.sound.load(AssetCache.getMusic("game/GameOverScreen/tune"), 1.0, true);
+        tune = FlxG.sound.create(AssetCache.getMusic("game/GameOverScreen/tune")).setup(1.0, true);
 
-        start = FlxG.sound.load(AssetCache.getSound("game/GameOverScreen/start"));
+        start = FlxG.sound.create(AssetCache.getSound("game/GameOverScreen/start"));
 
         start.play();
 
-        end = FlxG.sound.load(AssetCache.getSound("game/GameOverScreen/end"));
+        end = FlxG.sound.create(AssetCache.getSound("game/GameOverScreen/end"));
     }
 
     override function update(elapsed:Float):Void

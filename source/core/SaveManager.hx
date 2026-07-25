@@ -3,9 +3,7 @@ package core;
 import haxe.ds.StringMap;
 
 import flixel.FlxG;
-
 import flixel.math.FlxMath;
-
 import flixel.util.FlxSave;
 
 class SaveManager

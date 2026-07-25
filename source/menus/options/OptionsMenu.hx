@@ -14,6 +14,7 @@ import flixel.util.typeLimit.NextState;
 import flixel.addons.display.FlxBackdrop;
 
 import core.AssetCache;
+import core.Options;
 import core.Paths;
 import core.SaveManager;
 import menus.options.items.BaseOptionItem;
@@ -39,6 +40,8 @@ class OptionsMenu extends FlxState
     public var descBox:FlxSprite;
 
     public var descText:FlxText;
+
+    public var hitSound:FlxSound;
 
     public var tune:FlxSound;
 
@@ -123,11 +126,15 @@ class OptionsMenu extends FlxState
         #if FEATURE_GPU_CACHING
         item = new BoolOptionItem(0.0, 0.0, "GPU Caching", "If checked, bitmap pixel data is disposed from RAM\nwhere possible.", "gpuCaching");
 
+        item.onToggle.add(() -> {AssetCache.forceInvalidateCache = true; FlxG.resetState();});
+
         addOptionItem(item);
         #end
 
         #if FEATURE_SOUND_STREAMING
         item = new BoolOptionItem(0.0, 0.0, "Sound Streaming", "If checked, audio is loaded progressively where applicable.", "soundStreaming");
+
+        item.onToggle.add(() -> {AssetCache.forceInvalidateCache = true; FlxG.resetState();});
 
         addOptionItem(item);
         #end
@@ -138,7 +145,7 @@ class OptionsMenu extends FlxState
 
         addOptionItem(item);
 
-        var item:BoolOptionItem = new BoolOptionItem(0.0, 0.0, "Stack Score Popups", "If unchecked, rating and combo pop-ups will be cleared every\nnote hit, increasing performance at the cost of\nnicer visuals.", "stackScorePopups");
+        var item:BoolOptionItem = new BoolOptionItem(0.0, 0.0, "Stack Score Popups", "If unchecked, rating and combo pop-ups will be cleared every\nnote hit.", "stackScorePopups");
 
         addOptionItem(item);
 
@@ -150,7 +157,18 @@ class OptionsMenu extends FlxState
 
         addOptionItem(item);
 
-        var item:FloatOptionItem = new FloatOptionItem(0.0, 0.0, "Note Splash Opacity", "How opaque should the note splashes when a note is hit\nappear?", "noteSplashOpacity", 0.0, 1.0, 0.1, "Off", "", PERCENT);
+        var item:FloatOptionItem = new FloatOptionItem(0.0, 0.0, "Hit Sound Volume", "How loud should the pop sound made when a note is hit be?", "hitSoundVolume", 0.0, 1.0, 0.1, "", "", PERCENT);
+
+        item.onUpdate.add((value:Float) ->
+        {
+            hitSound.volume = value;
+
+            hitSound.play(true);
+        });
+
+        addOptionItem(item);
+
+        item = new FloatOptionItem(0.0, 0.0, "Note Splash Opacity", "How opaque should the note splashes when a note is hit\nappear?", "noteSplashOpacity", 0.0, 1.0, 0.1, "", "", PERCENT);
 
         addOptionItem(item);
 
@@ -180,7 +198,9 @@ class OptionsMenu extends FlxState
         
         add(descText);
 
-        tune = FlxG.sound.load(AssetCache.getMusic("menus/options/OptionsMenu/tune"), 0.0, true);
+        hitSound = FlxG.sound.create(AssetCache.getSound("game/GameState/hit")).setup(Options.hitSoundVolume);
+
+        tune = FlxG.sound.create(AssetCache.getMusic("menus/options/OptionsMenu/tune")).setup(0.0, true);
 
         tune.fadeIn(1.0, 0.0, 1.0);
 
@@ -285,6 +305,13 @@ class OptionsMenu extends FlxState
         if (value == 0.0)
         {
             item.status = ENABLED;
+
+            while (item.type == HEADER)
+            {
+                selectedIndex = FlxMath.wrap(selectedIndex + 1, 0, optionItems.members.length - 1);
+
+                item = optionItems.members[selectedIndex];
+            }
 
             return -1;
         }

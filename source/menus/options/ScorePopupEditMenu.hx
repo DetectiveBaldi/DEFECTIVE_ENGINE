@@ -117,7 +117,7 @@ class ScorePopupEditMenu extends FlxSubState
 
         setTip("Use your mouse to drag items around.\nHold BACK to reset all offsets.");
 
-        tune = FlxG.sound.load(AssetCache.getMusic("menus/options/OptionsMenu/tune-edit"), 0.0, true);
+        tune = FlxG.sound.create(AssetCache.getMusic("menus/options/OptionsMenu/tune-edit")).setup(0.0, true);
 
         tune.fadeIn(1.0, 0.0, 1.0);
 

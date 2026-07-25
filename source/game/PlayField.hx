@@ -116,6 +116,8 @@ class PlayField extends FlxGroup
 
         timeText = new FlxText(0.0, 0.0, timeGauge.width, "-:--", 36);
 
+        timeText.antialiasing = true;
+
         timeText.font = Paths.ttf("assets/fonts/VCR OSD Mono");
 
         timeText.alignment = CENTER;
@@ -319,12 +321,12 @@ class PlayField extends FlxGroup
 
     public function setOppStrumlinePos(keyCount:Int):Void
     {
-        opponentStrumline.strums.setPosition(160.0 / keyCount, opponentStrumline.downscroll ? FlxG.height - opponentStrumline.strums.height - 40.0 : 40.0);
+        opponentStrumline.setPosition(160.0 / keyCount, opponentStrumline.downscroll ? FlxG.height - opponentStrumline.height - 40.0 : 40.0);
     }
 
     public function setPlrStrumlinePos(keyCount:Int):Void
     {
-        playerStrumline.strums.setPosition(Options.middlescroll ? playerStrumline.strums.getCenterX() : FlxG.width - playerStrumline.strums.width - 160.0 / keyCount,
-            playerStrumline.downscroll ? FlxG.height - playerStrumline.strums.height - 40.0 : 40.0);
+        playerStrumline.setPosition(Options.middlescroll ? playerStrumline.getCenterX() : FlxG.width - playerStrumline.width - 160.0 / keyCount,
+            playerStrumline.downscroll ? FlxG.height - playerStrumline.height - 40.0 : 40.0);
     }
 }

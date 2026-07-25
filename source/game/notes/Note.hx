@@ -96,6 +96,8 @@ class Note extends FlxSprite
 
     public var status:NoteStatus;
 
+    public var playHitSound:Bool;
+
     public var playSplash:Bool;
 
     public var unholdTime:Float;
@@ -156,7 +158,9 @@ class Note extends FlxSprite
 
         status = IDLE;
 
-        playSplash = false;
+        playHitSound = true;
+
+        playSplash = true;
 
         unholdTime = 0.0;
 
@@ -206,7 +210,9 @@ class Note extends FlxSprite
 
         status = IDLE;
 
-        playSplash = false;
+        playHitSound = true;
+
+        playSplash = true;
 
         unholdTime = 0.0;
 

@@ -35,7 +35,11 @@ class Options
 
                 "volume mute" => [48, 96],
 
-                "editors character" => [56, -1]
+                "editors chart" => [55, -1],
+
+                "editors character" => [56, -1],
+
+                "window toggle fullscreen" => [122, -1]
             ];
         }
 
@@ -257,6 +261,22 @@ class Options
         SaveManager.options.data.middlescroll = v;
 
         return middlescroll;
+    }
+
+    public static var hitSoundVolume(get, set):Float;
+
+    @:noCompletion
+    static function get_hitSoundVolume():Float
+    {
+        return SaveManager.options.data.hitSoundVolume ?? 0.0;
+    }
+
+    @:noCompletion
+    static function set_hitSoundVolume(v:Float):Float
+    {
+        SaveManager.options.data.hitSoundVolume = v;
+
+        return hitSoundVolume;
     }
 
     public static var noteSplashOpacity(get, set):Float;

@@ -127,7 +127,19 @@ class KeybindsEditMenu extends FlxSubState
 
         addOptionItem(item);
 
-        var item:KeybindOptionItem = new KeybindOptionItem(0.0, 0.0, "Character", "editors character");
+        var item:KeybindOptionItem = new KeybindOptionItem(0.0, 0.0, "Chart", "editors chart");
+
+        addOptionItem(item);
+
+        item = new KeybindOptionItem(0.0, 0.0, "Character", "editors character");
+
+        addOptionItem(item);
+
+        var item:HeaderOptionItem = new HeaderOptionItem(0.0, 0.0, "Window");
+
+        addOptionItem(item);
+
+        var item:KeybindOptionItem = new KeybindOptionItem(0.0, 0.0, "Toggle Fullscreen", "window toggle fullscreen");
 
         addOptionItem(item);
 
@@ -149,7 +161,7 @@ class KeybindsEditMenu extends FlxSubState
         
         add(descText);
 
-        tune = FlxG.sound.load(AssetCache.getMusic("menus/options/OptionsMenu/tune-edit"), 0.0, true);
+        tune = FlxG.sound.create(AssetCache.getMusic("menus/options/OptionsMenu/tune-edit")).setup(0.0, true);
 
         tune.fadeIn(1.0, 0.0, 1.0);
 
@@ -240,6 +252,13 @@ class KeybindsEditMenu extends FlxSubState
         if (value == 0.0)
         {
             item.status = ENABLED;
+
+            while (item.type == HEADER)
+            {
+                selectedIndex = FlxMath.wrap(selectedIndex + 1, 0, optionItems.members.length - 1);
+
+                item = optionItems.members[selectedIndex];
+            }
 
             return -1;
         }

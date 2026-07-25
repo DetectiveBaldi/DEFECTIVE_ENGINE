@@ -35,6 +35,10 @@
     <haxedef name="HXCPP_TRACY_ON_DEMAND" />
 	</section>
 
+	<haxelib name="haxeui-core" />
+
+	<haxelib name="haxeui-theme-retro-block" />
+
 	<haxelib name="flixel" />
 
 	<haxedef name="FLX_NO_DEBUG" unless="debug" />
@@ -48,8 +52,6 @@
 	<haxelib name="haxeui-flixel" />
 
 	<haxedef name="haxeui_flixel_no_custom_cursors" />
-
-	<haxelib name="haxeui-core" />
 
 	<section unless="html5">
 	<define name="FEATURE_GPU_CACHING" />
@@ -74,8 +76,6 @@
 	<!-- _____________________________ Resources ____________________________ -->
 
 	<icon path="resources/icon-64.png" size="64" />
-
-	<icon path="resources/icon-512.png" size="512" />
 
 	<icon path="resources/icon-1024.png" />
 </project>

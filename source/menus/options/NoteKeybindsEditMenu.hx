@@ -139,7 +139,7 @@ class NoteKeybindsEditMenu extends FlxSubState implements ISequenceHandler
 
         strumline = new Strumline(null, 4);
 
-        strumline.strums.setPosition(strumline.strums.getCenterX(), 40.0);
+        strumline.setPosition(strumline.getCenterX(), 40.0);
 
         strumline.botplay = true;
 
@@ -184,11 +184,11 @@ class NoteKeybindsEditMenu extends FlxSubState implements ISequenceHandler
         {
             case SELECTING_STRUM:
             {
-                hoverStrum = strumline.strums.members.last((strum:Strum) -> FlxG.mouse.overlaps(strum, camera));
+                hoverStrum = strumline.members.last((strum:Strum) -> FlxG.mouse.overlaps(strum, camera));
 
-                for (i in 0 ... strumline.strums.members.length)
+                for (i in 0 ... strumline.members.length)
                 {
-                    var strum:Strum = strumline.strums.members[i];
+                    var strum:Strum = strumline.members[i];
 
                     if (strum.direction == -1.0)
                         continue;
@@ -378,9 +378,9 @@ class NoteKeybindsEditMenu extends FlxSubState implements ISequenceHandler
             }
         }
 
-        for (i in 0 ... strumline.strums.members.length)
+        for (i in 0 ... strumline.members.length)
         {
-            var strum:Strum = strumline.strums.members[i];
+            var strum:Strum = strumline.members[i];
 
             var isSelected:Bool = hoverStrum == strum;
 
@@ -479,11 +479,7 @@ class NoteKeybindsEditMenu extends FlxSubState implements ISequenceHandler
     {
         strumline.setKeyCount(keyCount);
 
-        strumline.getKeysToCheck();
-
-        strumline.regenStrums();
-
-        strumline.strums.x = strumline.strums.getCenterX();
+        strumline.x = strumline.getCenterX();
 
         getKeybinds();
     }

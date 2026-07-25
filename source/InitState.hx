@@ -57,7 +57,7 @@ class InitState extends FlxState
 
         Toolkit.init();
 
-        Toolkit.theme = Theme.DARK;
+        Toolkit.theme = "retro-block";
 
         FocusManager.instance.autoFocus = false;
 

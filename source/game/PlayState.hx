@@ -13,6 +13,7 @@ import flixel.group.FlxGroup;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
+import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
@@ -33,6 +34,7 @@ import data.PlayStats;
 import data.WeekData;
 import game.levels.LevelL;
 import game.notes.Note;
+import game.notes.Strum;
 import game.notes.Strumline;
 import game.notes.events.GhostTapEvent;
 import game.notes.events.NoteHitEvent;
@@ -42,6 +44,7 @@ import game.stages.Stage;
 import interfaces.IBeatDispatcher;
 import interfaces.ISequenceHandler;
 import menus.CharacterEditMenu;
+import menus.ChartEditMenu;
 import menus.PauseMenu;
 import menus.options.OptionsMenu;
 import music.Conductor;
@@ -174,7 +177,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     public var hudCamera:FlxCamera;
 
     /**
-     * Elements such as the pause menu and other sub states are drawn on this camera.
+     * Elements such as the pause menu are drawn on this camera.
      */
     public var topCamera:FlxCamera;
 
@@ -211,7 +214,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     @:noCompletion
     function get_oppStrumline():Strumline
     {
-        return playField.strumlines.members[0];
+        return playField.opponentStrumline;
     }
 
     public var plrStrumline(get, never):Strumline;
@@ -219,7 +222,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     @:noCompletion
     function get_plrStrumline():Strumline
     {
-        return playField.strumlines.members[1];
+        return playField.playerStrumline;
     }
 
     public var countdown:Countdown;
@@ -317,6 +320,8 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         add(playField);
 
+        fadeInStrums();
+
         #if !debug
         var healthBar:HealthBar = playField.healthBar;
 
@@ -341,7 +346,8 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         players.group.memberAdded.add((player:Character) -> player.strumline = plrStrumline);
 
-        spectators.add(spectator);
+        if (spectator != null)
+            spectators.add(spectator);
 
         opponents.add(opponent);
 
@@ -411,6 +417,9 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         if (Options.keysJustPressed("ui back"))
             pause();
+
+        if (Options.keysJustPressed("editors chart"))
+            FlxG.switchState(() -> new ChartEditMenu(() -> getClassFromLevel()));
 
         if (Options.keysJustPressed("editors character"))
             FlxG.switchState(() -> new CharacterEditMenu(() -> getClassFromLevel()));
@@ -498,6 +507,30 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         eventIndex++;
     }
 
+    public function fadeInStrums():Void
+    {
+        var scrollInt:Int = Options.downscroll ? -1 : 1;
+
+        var strums:Array<Strum> = new Array<Strum>();
+
+        for (i in 0 ... oppStrumline.members.length)
+            strums.push(oppStrumline.members[i]);
+
+        for (i in 0 ... plrStrumline.members.length)
+            strums.push(plrStrumline.members[i]);
+
+        for (i in 0 ... strums.length)
+        {
+            var strum:Strum = strums[i];
+
+            strum.y += strum.height * 0.5 * scrollInt;
+            
+            strum.alpha = 0.0;
+
+            tweens.tween(strum, {y: strum.y - strum.height * 0.5 * scrollInt, alpha: 1.0}, 1, {ease: FlxEase.circOut, startDelay: 0.2 * i});
+        }
+    }
+
     public function loadSong():Void
     {
         var difficulty:String = level.difficulty;
@@ -514,9 +547,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         if (!Paths.exists(instrumentalPath))
             instrumentalPath = Paths.music(Paths.ogg('${prefix}Instrumental'));
 
-        instrumental = FlxG.sound.load(AssetCache.getMusic(instrumentalPath));
-
-        instrumental.onComplete = endSong;
+        instrumental = FlxG.sound.create(AssetCache.getMusic(instrumentalPath)).setup(1.0, 0, false, endSong);
 
         vocals = new FlxSoundGroup();
 
@@ -527,7 +558,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         if (Paths.exists(mainVocalsPath))
         {
-            mainVocals = FlxG.sound.load(AssetCache.getMusic(mainVocalsPath));
+            mainVocals = FlxG.sound.create(AssetCache.getMusic(mainVocalsPath));
 
             vocals.add(mainVocals);
         }
@@ -539,7 +570,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         if (Paths.exists(opponentVocalsPath))
         {
-            opponentVocals = FlxG.sound.load(AssetCache.getMusic(opponentVocalsPath));
+            opponentVocals = FlxG.sound.create(AssetCache.getMusic(opponentVocalsPath));
 
             vocals.add(opponentVocals);
         }
@@ -551,7 +582,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         if (Paths.exists(playerVocalsPath))
         {
-            playerVocals = FlxG.sound.load(AssetCache.getMusic(playerVocalsPath));
+            playerVocals = FlxG.sound.create(AssetCache.getMusic(playerVocalsPath));
 
             vocals.add(playerVocals);
         }
@@ -741,7 +772,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     {
         var pauseMenu:PauseMenu = new PauseMenu(this);
 
-        pauseMenu.camera = hudCamera;
+        pauseMenu.camera = topCamera;
 
         openSubState(pauseMenu);
 
