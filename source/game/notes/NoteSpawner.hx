@@ -102,9 +102,8 @@ class NoteSpawner extends FlxBasic
             note.setPosition(FlxG.width, FlxG.height);
 
             note.strumline = strumline;
-            
-            if (!notes.contains(note))
-                notes.push(note);
+
+            notes.push(note);
 
             strumline.notes.add(note);
 
@@ -139,8 +138,7 @@ class NoteSpawner extends FlxBasic
 
                 sustain.note = note;
 
-                if (!sustains.contains(sustain))
-                    sustains.push(sustain);
+                sustains.push(sustain);
 
                 strumline.sustains.add(sustain);
 
@@ -159,9 +157,8 @@ class NoteSpawner extends FlxBasic
                         break;
                     }
                 }
-
-                if (trail == null)
-                    trail = trailFactory();
+                
+                trail = trailFactory();
 
                 trail.frames = sustain.frames;
 

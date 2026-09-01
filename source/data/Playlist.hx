@@ -43,6 +43,8 @@ class Playlist
 
         LevelData.list.push({week: null, name: "Multiversal Pinnacles"});
 
+        LevelData.list.push({week: null, name: "One Final Mashup Destination"});
+
         LevelData.list.push({week: null, name: "Pneumonoultramicroscopicsilicovolcanoconiosisphobia"});
 
         LevelData.list.push({week: null, name: "Polyarch"});
@@ -51,13 +53,19 @@ class Playlist
 
         LevelData.list.push({week: null, name: "Reimagined Final Destination"});
 
+        LevelData.list.push({week: null, name: "Revenge"});
+
         LevelData.list.push({week: null, name: "Senpai"});
 
         LevelData.list.push({week: null, name: "Space Breaker"});
 
+        LevelData.list.push({week: null, name: "Sporting"});
+
         LevelData.list.push({week: null, name: "Taimuresu"});
 
         LevelData.list.push({week: null, name: "Test"});
+
+        LevelData.list.push({week: null, name: "Termination"});
 
         LevelData.list.push({week: null, name: "Thorns"});
 

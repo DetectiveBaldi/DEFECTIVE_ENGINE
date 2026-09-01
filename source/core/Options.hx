@@ -284,7 +284,7 @@ class Options
     @:noCompletion
     static function get_noteSplashOpacity():Float
     {
-        return SaveManager.options.data.noteSplashOpacity ??= 0.7;
+        return SaveManager.options.data.noteSplashOpacity ??= 1.0;
     }
 
     @:noCompletion

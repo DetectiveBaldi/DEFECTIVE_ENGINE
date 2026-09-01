@@ -14,7 +14,7 @@ using tools.AlignTools;
 
 /**
  * Handles functionality for a basic note.
- * To create a custom note type, look at `game.notes.NoteSpawner` and add your type to `resolveNoteClass` and `noteFactory`.
+ * To create a custom note type, look at the examples in `game.notes.types` and add your custom note type to `game.notes.NoteSpawner`.
  */
 class Note extends FlxSprite
 {
@@ -120,6 +120,8 @@ class Note extends FlxSprite
 
     public var trail:SustainTrail;
 
+    public var finishedSustain:Bool;
+
     public var strumline:Strumline;
 
     public var strum(get, never):Strum;
@@ -138,6 +140,8 @@ class Note extends FlxSprite
         return strumline.downscroll;
     }
 
+    public var wsHeld:Bool  = false;
+
     public function new(beatDispatcher:IBeatDispatcher, data:NoteData):Void
     {
         super();
@@ -152,23 +156,7 @@ class Note extends FlxSprite
 
         addAnimations();
 
-        renderTime = data.time;
-
-        renderLength = data.length;
-
-        status = IDLE;
-
-        playHitSound = true;
-
-        playSplash = true;
-
-        unholdTime = 0.0;
-
-        hitHealth = 2.0;
-
-        missHealth = 5.0;
-
-        skipHit = false;
+        revive();
     }
 
     override function update(elapsed:Float):Void
@@ -216,9 +204,17 @@ class Note extends FlxSprite
 
         unholdTime = 0.0;
 
+        hitHealth = 2.0;
+
+        missHealth = 5.0;
+
+        skipHit = false;
+
         sustain = null;
 
         trail = null;
+
+        finishedSustain = false;
     }
 
     public function getNoteFrames():FlxAtlasFrames

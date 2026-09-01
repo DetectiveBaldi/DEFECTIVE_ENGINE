@@ -75,7 +75,10 @@ class LeatherChartConverter
                     }
                 ],
 
-                lengthInSteps: section.lengthInSteps ?? 16,
+                // There's no way to change this in Leather Engine, but for some reason, it is still a chart parameter.
+                // The only reason I'm forcing it in the first place is because it affects the timing of preprogrammed camera focus events.
+                // TODO: Look more into this.
+                lengthInSteps: 16,
 
                 typeOfSection: section.typeOfSection,
 
@@ -105,10 +108,10 @@ class LeatherChartConverter
 
                 beatLength = 60.0 / tempo * 1000.0;
 
-                output.timingPoints.push({time: time, tempo: tempo, beatsPerMeasure: Math.round(_section.lengthInSteps * 0.25)});
+                output.timingPoints.push({time: time, tempo: tempo, beatsPerMeasure: Math.floor(_section.lengthInSteps * 0.25)});
             }
 
-            time += beatLength * (_section.lengthInSteps * 0.25);
+            time += beatLength * _section.lengthInSteps * 0.25;
 
             for (j in 0 ... _section.sectionNotes.length)
             {
@@ -162,7 +165,7 @@ typedef LeatherSection =
 {
     var sectionNotes:Array<LeatherNote>;
 
-    var lengthInSteps:Float;
+    var lengthInSteps:Int;
 
     var typeOfSection:Int;
 

@@ -6,19 +6,13 @@ import haxe.ds.ArraySort;
 import openfl.utils.Assets;
 
 import flixel.FlxG;
+import flixel.FlxSprite;
 import flixel.group.FlxGroup;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
-import flixel.input.FlxInput;
-import flixel.input.keyboard.FlxKey;
-import flixel.math.FlxMath;
 import flixel.sound.FlxSound;
-import flixel.sound.FlxSoundGroup;
-import flixel.tweens.FlxTween;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSignal.FlxTypedSignal;
-import flixel.util.FlxSort;
-import flixel.util.FlxTimer;
 
 import core.AssetCache;
 import core.Options;
@@ -199,6 +193,15 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
     {
         super.update(elapsed);
 
+        if (notes.exists && notes.active)
+            notes.update(elapsed);
+
+        if (sustains.exists && sustains.active)
+            sustains.update(elapsed);
+
+        if (trails.exists && trails.active)
+            trails.update(elapsed);
+
         if (botplay)
         {
             for (i in 0 ... notes.members.length)
@@ -270,61 +273,64 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         {
             var note:Note = notes.members[i];
 
+            var isHoldingNote:Bool = isHoldingNote(note);
+
+            if (note.isSustain && !note.finishedSustain)
+            {
+                if (isHoldingNote)
+                {
+                    note.unholdTime = Math.max(0.0, note.unholdTime - 1000.0 * elapsed);
+
+                    holdSustainNote(note, note.sustain);
+                }
+
+                if (note.status != IDLE && conductor.time >= note.time + note.length)
+                    finishSustainNote(note);
+            }
+
+            if (note.isSustain)
+            {
+                var trail:SustainTrail = note.trail;
+
+                var strum:Strum = getStrum(note.direction);
+
+                if (note.finishedSustain && (note.status == HIT ? trail.y < strum.y + strum.height * 0.5 : trail.y < -trail.height))
+                    notesToRemove.push(note);
+            }
+            else
+            {
+                if (note.status == MISS && note.y < -note.height)
+                    notesToRemove.push(note);
+            }
+
             var hasMissed:Bool = conductor.time > note.time + Rating.latestTiming;
 
             if (note.status == IDLE && hasMissed)
                 noteMiss(note);
 
-            var hasExpired:Bool = conductor.time > note.time + note.length + Rating.latestTiming;
-
-            if (hasMissed && hasExpired)
+            if (note.isSustain && !note.finishedSustain)
             {
-                queueNoteRemove(note);
-
-                continue;
-            }
-
-            if (!note.isSustain)
-                continue;
-
-            if (isHoldingNote(note))
-            {
-                note.unholdTime = Math.max(0.0, note.unholdTime - 1000.0 * elapsed);
-
-                holdSustainNote(note, note.sustain);
-            }
-            else
-            {
-                if (note.status == HIT && note.status != FAILING)
+                if (!isHoldingNote)
                 {
-                    resizeSustainNote(note);
+                    if (note.status == HIT)
+                    {
+                        resizeSustainNote(note);
 
-                    note.status = FAILING;
-                }
+                        note.status = FAILING;
+                    }
+                    
+                    if (note.status == FAILING)
+                    {
+                        setStrumActive(note.direction, true);
 
-                if (note.status == FAILING)
-                {
-                    setStrumActive(note.direction, true);
+                        note.unholdTime += 1000.0 * elapsed;
 
-                    note.unholdTime += 1000.0 * elapsed;
-
-                    if (note.unholdTime >= 500.0)
-                        noteMiss(note);
+                        if (note.unholdTime >= 500.0)
+                            noteMiss(note);
+                    }
                 }
             }
-
-            if (conductor.time >= note.time + note.length)
-                finishSustainNote(note);
         }
-
-        if (notes.exists && notes.active)
-            notes.update(elapsed);
-
-        if (sustains.exists && sustains.active)
-            sustains.update(elapsed);
-
-        if (trails.exists && trails.active)
-            trails.update(elapsed);
 
         if (noteSplashes.exists && noteSplashes.active)
             noteSplashes.update(elapsed);
@@ -364,11 +370,19 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
         keysHeld = null;
 
+        notes.destroy();
+
+        sustains.destroy();
+
+        trails.destroy();
+
+        noteSplashes.destroy();
+
+        onNoteSpawn = cast FlxDestroyUtil.destroy(onNoteSpawn);
+
         onNoteHit = cast FlxDestroyUtil.destroy(onNoteHit);
 
         onNoteMiss = cast FlxDestroyUtil.destroy(onNoteMiss);
-
-        onNoteSpawn = cast FlxDestroyUtil.destroy(onNoteSpawn);
 
         onGhostTap = cast FlxDestroyUtil.destroy(onGhostTap);
 
@@ -537,6 +551,13 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         strumSpacing = keyParams.strumSpacing;
     }
 
+    public function qNoteRemove(note:Note):Void
+    {
+        notesToRemove.push(note);
+
+        removeNoteFromCharacters(note);
+    }
+
     public function noteHit(note:Note):Void
     {
         addNoteToCharacters(note);
@@ -565,7 +586,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             resizeSustainNote(note);
         else
         {
-            queueNoteRemove(note);
+            qNoteRemove(note);
 
             if (note.playSplash)
                 playSplash(note);
@@ -584,6 +605,8 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
         note.status = MISS;
 
+        removeNoteFromCharacters(note);
+
         if (note.skipHit)
             return;
 
@@ -592,13 +615,6 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         setVocalsVolume(0.0);
 
         playMissSound();
-    }
-
-    public function queueNoteRemove(note:Note):Void
-    {
-        notesToRemove.push(note);
-
-        removeNoteFromCharacters(note);
     }
 
     public function removeNote(note:Note):Void
@@ -628,9 +644,6 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         note.renderLength += note.renderTime - conductor.time;
 
         note.renderTime = conductor.time;
-
-        if (!note.isSustain)
-            finishSustainNote(note);
     }
 
     public function isHoldingNote(note:Note):Bool
@@ -655,7 +668,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             var strum:Strum = note.strum;
         
             strum.animation.play('${convertDirectionToAnim(note.direction).toLowerCase()}Confirm', true);
-                
+            
             setStrumActive(note.direction, false);
         }
         
@@ -668,16 +681,26 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
     public function finishSustainNote(note:Note):Void
     {
+        if (note.finishedSustain)
+            return;
+
+        note.finishedSustain = true;
+
         setStrumActive(note.direction, true);
+
+        removeNoteFromCharacters(note);
 
         if (note.status == HIT)
         {
-            queueNoteRemove(note);
-
             if (note.playSplash)
                 playSplash(note);
         }
-
+        else
+        {
+            if (note.status != MISS)
+                noteMiss(note);
+        }
+        
         if (isCharacterAvailable(note))
             setCharAnimsActive(note, true);
     }
@@ -731,17 +754,10 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             }
         }
 
-        var needNewType:Bool = false;
-
         if (splash == null)
         {
-            splash = noteSplashes.recycle(null, splashFactory);
+            splash = splashFactory();
 
-            needNewType = true;
-        }
-
-        if (needNewType)
-        {
             splash.frames = splash.getSplashFrames();
 
             splash.addAnimations();
@@ -763,7 +779,6 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
         splash.play(convertDirectionToAnimIndex(note.direction), note.isSustain);
     }
-
 
     public function getCharList(note:Note):Array<Character>
     {

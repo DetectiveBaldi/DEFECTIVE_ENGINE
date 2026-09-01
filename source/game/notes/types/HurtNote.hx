@@ -5,9 +5,9 @@ import interfaces.IBeatDispatcher;
 
 class HurtNote extends Note
 {
-    public function new(beatDispatcher:IBeatDispatcher, noteData:NoteData):Void
+    override function revive():Void
     {
-        super(beatDispatcher, noteData);
+        super.revive();
 
         hitHealth = -50.0;
 

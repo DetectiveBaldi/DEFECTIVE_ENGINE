@@ -86,32 +86,13 @@ class OptionsMenu extends FlxState
 
         var item:BoolOptionItem = new BoolOptionItem(0.0, 0.0, "Auto Pause", "If checked, the game will freeze when window focus is lost.", "autoPause");
 
-        item.onUpdate.add((value:Bool) -> 
-        {
-            FlxG.autoPause = value;
-
-            FlxG.console.autoPause = FlxG.autoPause;
-        });
+        item.onUpdate.add(InitState.setAutoPause);
 
         addOptionItem(item);
 
-        var item:IntOptionItem = new IntOptionItem(0.0, 0.0, "Frame Rate", "How often the game ticks each second.", "frameRate", 30, 240, 1, "", "", DEFAULT);
+        var item:IntOptionItem = new IntOptionItem(0.0, 0.0, "Frame Rate", "How often the game ticks each second.", "frameRate", 0, 288, 1, "", "", DEFAULT);
 
-        item.onUpdate.add((value:Int) ->
-        {
-            if (value > FlxG.updateFramerate)
-            {
-                FlxG.updateFramerate = value;
-
-                FlxG.drawFramerate = value;
-            }
-            else
-            {
-                FlxG.drawFramerate = value;
-
-                FlxG.updateFramerate = value;
-            }
-        });
+        item.onUpdate.add(InitState.setFrameRate);
 
         addOptionItem(item);
 

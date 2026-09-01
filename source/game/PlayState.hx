@@ -444,7 +444,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
     public function measureHit(measure:Int):Void
     {
-        gameCamera.zoom += gameCamBopStrength;
+        
     }
 
     public function sortNoteData(a:NoteData, b:NoteData):Int
@@ -513,11 +513,9 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         var strums:Array<Strum> = new Array<Strum>();
 
-        for (i in 0 ... oppStrumline.members.length)
-            strums.push(oppStrumline.members[i]);
+        strums.pushMany(... oppStrumline.members);
 
-        for (i in 0 ... plrStrumline.members.length)
-            strums.push(plrStrumline.members[i]);
+        strums.pushMany(... plrStrumline.members);
 
         for (i in 0 ... strums.length)
         {
@@ -527,7 +525,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
             
             strum.alpha = 0.0;
 
-            tweens.tween(strum, {y: strum.y - strum.height * 0.5 * scrollInt, alpha: 1.0}, 1, {ease: FlxEase.circOut, startDelay: 0.2 * i});
+            tweens.tween(strum, {y: strum.y - strum.height * 0.5 * scrollInt, alpha: 1.0}, 1, {ease: FlxEase.circOut, startDelay: 0.2 * i % chart.keyCount});
         }
     }
 

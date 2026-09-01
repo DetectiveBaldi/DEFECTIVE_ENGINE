@@ -5,9 +5,9 @@ import interfaces.IBeatDispatcher;
 
 class CautionNote extends Note
 {
-    public function new(beatDispatcher:IBeatDispatcher, noteData:NoteData):Void
+    override function revive():Void
     {
-        super(beatDispatcher, noteData);
+        super.revive();
 
         missHealth = 50.0;
     }

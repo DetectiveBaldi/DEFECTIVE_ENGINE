@@ -49,10 +49,14 @@ class SustainTrail extends FlxSprite
 
         updateHitbox();
 
-        setPosition(this.getCenterX(sustain), sustain.y + sustain.height);
+        x = this.getCenterX(sustain);
+
+        y = note.strum.y + note.strum.height;
 
         if (downscroll)
-            y = sustain.y - height;
+            y = note.strum.y - height;
+
+        y += (note.renderTime + note.renderLength - note.conductor.time) * (downscroll ? -1.0 : 1.0) * note.strumline.scrollSpeed * 0.45;
 
         alpha = sustain.alpha;
     }

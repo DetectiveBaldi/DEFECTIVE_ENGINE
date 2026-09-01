@@ -4,6 +4,12 @@ import haxe.ui.Toolkit;
 import haxe.ui.focus.FocusManager;
 import haxe.ui.themes.Theme;
 
+import lime.app.Event;
+import lime.ui.KeyCode;
+import lime.ui.KeyModifier;
+
+import openfl.events.KeyboardEvent;
+
 import flixel.FlxG;
 import flixel.FlxState;
 import flixel.util.typeLimit.NextState;
@@ -35,7 +41,7 @@ class InitState extends FlxState
         FlxG.console.autoPause = FlxG.autoPause;
     }
 
-    public static function setFrameRateCap(frameRate:Int):Void
+    public static function setFrameRate(frameRate:Int):Void
     {
         if (frameRate > FlxG.updateFramerate)
         {
@@ -63,13 +69,17 @@ class InitState extends FlxState
 
         FlxG.fixedTimestep = false;
 
+        FlxG.stage.window.onKeyDown.add(onKeyDown, false, 100);
+
+        FlxG.stage.window.onKeyUp.add(onKeyUp, false, 100);
+
         SaveManager.init();
 
         SaveManager.mergeData();
 
         setAutoPause(Options.autoPause);
 
-        setFrameRateCap(Options.frameRate);
+        setFrameRate(Options.frameRate);
 
         FlxG.mouse.visible = false;
 
@@ -83,10 +93,6 @@ class InitState extends FlxState
 
         FlxG.plugins.drawOnTop = true;
 
-        fullscreenPlugin = new FullscreenPlugin();
-
-        FlxG.plugins.addPlugin(fullscreenPlugin);
-
         FlxG.sound.volumeUpKeys = Options.keybinds["volume up"].copy();
 
         FlxG.sound.volumeDownKeys = Options.keybinds["volume down"].copy();
@@ -97,6 +103,10 @@ class InitState extends FlxState
 
         Playlist.init();
 
+        fullscreenPlugin = new FullscreenPlugin();
+
+        FlxG.plugins.addPlugin(fullscreenPlugin);
+
         var definedWeek:String = CompilerTools.getDefine("WEEK");
 
         var definedLevel:String = CompilerTools.getDefine("LEVEL");
@@ -104,22 +114,43 @@ class InitState extends FlxState
         if (definedWeek == "" && definedLevel == "")
             throw "No week or level was configured to launch. Use `-D WEEK=\"Week Name\" or `-D LEVEL=\"Level Name\" when compiling to continue.";
 
-        var difficulty:String = CompilerTools.getDefine("DIFFICULTY");
+        var definedDifficulty:String = CompilerTools.getDefine("DIFFICULTY");
 
-        if (difficulty == "")
-            difficulty = "Normal";
+        if (definedDifficulty == "")
+            definedDifficulty = "Normal";
         
         if (definedWeek != "")
         {
             var week:WeekData = WeekData.list.first((week:WeekData) -> week.name == definedWeek);
 
-            PlayState.loadWeek(week, difficulty);
+            PlayState.loadWeek(week, definedDifficulty);
 
             return;
         }
 
         var level:LevelData = LevelData.list.first((level:LevelData) -> level.name == definedLevel);
 
-        PlayState.loadLevel(level, difficulty);
+        PlayState.loadLevel(level, definedDifficulty);
+    }
+
+    public function onKeyDown(keyCode:KeyCode, keyModifier:KeyModifier):Void
+    {
+        var handle:Event<KeyCode->KeyModifier->Void> = FlxG.stage.window.onKeyDown;
+
+        var altKey:Bool = keyModifier.altKey;
+
+        var ctrlKey:Bool = keyModifier.ctrlKey;
+
+        var metaKey:Bool = keyModifier.metaKey;
+
+        var shiftKey:Bool = keyModifier.shiftKey;
+
+        if (#if (linux || windows) keyCode == RETURN && altKey #else keyCode == F && ctrlKey && metaKey && !altKey && !shiftKey #end)
+            handle.cancel();
+    }
+
+    public function onKeyUp(keyCode:KeyCode, keyModifier:KeyModifier):Void
+    {
+
     }
 }

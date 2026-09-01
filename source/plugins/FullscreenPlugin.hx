@@ -15,8 +15,6 @@ class FullscreenPlugin extends FlxBasic
         super();
 
         visible = false;
-
-        FlxG.stage.window.onKeyDown.add(onKeyDown);
     }
 
     override function update(elapsed:Float):Void
@@ -25,25 +23,5 @@ class FullscreenPlugin extends FlxBasic
 
         if (Options.keysJustPressed("window toggle fullscreen"))
             FlxG.fullscreen = !FlxG.fullscreen;
-    }
-
-    override function destroy():Void
-    {
-        super.destroy();
-
-        FlxG.stage.window.onKeyDown.remove(onKeyDown);
-    }
-
-    function onKeyDown(keyCode:KeyCode, keyModifier:KeyModifier):Void
-    {
-        #if (linux || windows)
-        if (keyCode == RETURN && keyModifier.altKey)
-            FlxG.stage.window.onKeyDown.cancel();
-        #end
-
-        #if mac
-        if (keyCode == F && keyModifier.ctrlKey && keyModifier.metaKey && !keyModifier.altKey && !keyModifier.shiftKey)
-            FlxG.stage.window.onKeyDown.cancel();
-        #end
     }
 }

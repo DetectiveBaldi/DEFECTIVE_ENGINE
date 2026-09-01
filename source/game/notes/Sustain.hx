@@ -57,9 +57,6 @@ class Sustain extends FlxSprite
 
         var length:Float = note.renderLength;
 
-        if (note.status == HIT)
-            length -= conductor.time - note.renderTime;
-
         var newHeight:Float = length * 0.45 * note.strumline.scrollSpeed;
 
         newHeight += note.height * 0.5;
@@ -68,10 +65,24 @@ class Sustain extends FlxSprite
 
         updateHitbox();
 
-        setPosition(this.getCenterX(note), note.y + note.height * 0.5);
+        x = this.getCenterX(note);
+
+        y = note.strum.y + note.strum.height * 0.5;
 
         if (downscroll)
-            y = note.y + note.height * 0.5 - height;
+            y = note.strum.y + note.strum.height - note.strum.height * 0.5 - height;
+
+        y += (note.renderTime - note.conductor.time) * (downscroll ? -1.0 : 1.0) * note.strumline.scrollSpeed * 0.45;
+
+        clipToWorldBounds(x, y, x + width, y + height);
+
+        if (note.status == HIT)
+        {
+            clipToWorldBounds(x, note.strum.y + note.strum.height * 0.5, x + width, y + height);
+
+            if (downscroll)
+                clipToWorldBounds(x, y, x + width, note.strum.y + note.strum.height * 0.5);
+        }
 
         alpha = 1.0;
         
@@ -79,15 +90,10 @@ class Sustain extends FlxSprite
         {
             var status:NoteStatus = note.status;
 
-            if (conductor.time > note.time)
-
             switch (status:NoteStatus)
             {
                 case IDLE:
-                {
-                    if (conductor.time > note.time)
-                        alpha = FlxMath.remapToRange(conductor.time - note.time, 0.0, Rating.latestTiming, 1.0, 0.5);
-                }
+                    alpha = (conductor.time > note.time) ? FlxMath.remapToRange(conductor.time - note.time, 0.0, Rating.latestTiming, 1.0, 0.5) : 1.0;
 
                 case HIT:
                     alpha = 1.0;
@@ -96,7 +102,7 @@ class Sustain extends FlxSprite
                     alpha = 0.5;
 
                 case FAILING:
-                    alpha = FlxMath.remapToRange(note.unholdTime, 0.0, Rating.latestTiming, 1.0, 0.5);
+                    alpha = FlxMath.remapToRange(note.unholdTime, 0.0, 500.0, 1.0, 0.5);
 
                 default:
             }
