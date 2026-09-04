@@ -174,9 +174,11 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         missSound = FlxG.sound.create(AssetCache.getSound("game/GameState/miss-0"));
 
         if (Options.noteSplashOpacity != 0.0)
+        {
             AssetCache.getGraphic("game/notes/NoteSplash/default");
         
-        noteSplashes = new FlxTypedGroup<NoteSplash>();
+            noteSplashes = new FlxTypedGroup<NoteSplash>();
+        }
 
         notesToRemove = new Array<Note>();
 
@@ -222,6 +224,18 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
                 @:privateAccess
                 {
+                    if (FlxG.keys.checkKeyArrayState(keys, PRESSED))
+                        keysHeld[direction] = true;
+
+                    if (FlxG.keys.checkKeyArrayState(keys, JUST_RELEASED))
+                    {
+                        keysHeld[direction] = false;
+
+                        var strum:Strum = getStrum(direction);
+
+                        strum.animation.play('${convertDirectionToAnim(direction).toLowerCase()}Static');
+                    }
+                    
                     if (FlxG.keys.checkKeyArrayState(keys, JUST_PRESSED))
                     {
                         var strum:Strum = getStrum(direction);
@@ -252,18 +266,6 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
                                 noteHit(loopNote);
                             }
                         }
-                    }
-
-                    if (FlxG.keys.checkKeyArrayState(keys, PRESSED))
-                        keysHeld[direction] = true;
-
-                    if (FlxG.keys.checkKeyArrayState(keys, JUST_RELEASED))
-                    {
-                        keysHeld[direction] = false;
-
-                        var strum:Strum = getStrum(direction);
-
-                        strum.animation.play('${convertDirectionToAnim(direction).toLowerCase()}Static');
                     }
                 }
             }
@@ -332,7 +334,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             }
         }
 
-        if (noteSplashes.exists && noteSplashes.active)
+        if (noteSplashes != null && noteSplashes.exists && noteSplashes.active)
             noteSplashes.update(elapsed);
 
         for (i in 0 ... notesToRemove.length)
@@ -358,7 +360,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         if (notes.exists && notes.visible)
             notes.draw();
 
-        if (noteSplashes.exists && noteSplashes.visible)
+        if (noteSplashes != null && noteSplashes.exists && noteSplashes.visible)
             noteSplashes.draw();
     }
 
@@ -761,7 +763,13 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             splash.frames = splash.getSplashFrames();
 
             splash.addAnimations();
+
+            noteSplashes.add(splash);
         }
+
+        noteSplashes.remove(splash, true);
+
+        noteSplashes.add(splash);
 
         splash.revive();
 

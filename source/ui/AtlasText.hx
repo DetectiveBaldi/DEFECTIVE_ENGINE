@@ -1,6 +1,7 @@
 package ui;
 
 import flixel.FlxSprite;
+import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.frames.FlxFrame;
 import flixel.group.FlxSpriteGroup;
@@ -194,7 +195,7 @@ class AtlasTextFontData
     public static function get_DEFAULT_FONT():AtlasTextFontData
     {
         if (_DEFAULT_FONT == null)
-            _DEFAULT_FONT = new AtlasTextFontData("default");
+            _DEFAULT_FONT = new AtlasTextFontData(DEFAULT);
 
         return _DEFAULT_FONT;
     }
@@ -207,7 +208,7 @@ class AtlasTextFontData
     public static function get_BOLD_FONT():AtlasTextFontData
     {
         if (_BOLD_FONT == null)
-            _BOLD_FONT = new AtlasTextFontData("bold");
+            _BOLD_FONT = new AtlasTextFontData(BOLD);
 
         return _BOLD_FONT;
     }
@@ -276,11 +277,15 @@ class AtlasTextFontData
 
     public var forceCase:FlxInputTextCase;
 
-    public function new(name:String):Void
+    public function new(font:AtlasTextFont):Void
     {
-        atlas = FlxAtlasFrames.fromSparrow(AssetCache.getGraphic(Paths.font(Paths.png(name))), Paths.font(Paths.xml(name)));
+        var fontName:String = Std.string(font).toLowerCase();
 
-        atlas.parent.incrementUseCount();
+        var fontGraphic:FlxGraphic = AssetCache.getGraphic(Paths.font(Paths.png(fontName)));
+
+        fontGraphic.incrementUseCount();
+
+        atlas = FlxAtlasFrames.fromSparrow(fontGraphic, Paths.font(Paths.xml(fontName)));
 
         minWidth = 0.0;
 

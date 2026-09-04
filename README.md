@@ -1,5 +1,5 @@
 # Defective Engine
-![Defective](resources/icon-512.png)
+![Defective](resources/icon-1024.png)
 
 ## What is Defective Engine?
 Defective Engine is a custom Friday Night Funkin' engine that offers an efficient source code modding experience.
@@ -45,9 +45,9 @@ Follow these steps to build the game:
 4. Finish building the game by running `lime build target` (replace "target" with your desired target, like cpp, hl, or html5) in a command prompt.
 
 ## Contributing
-Bug reports and feature requests through the issues tab are welcomed! Pull requests are fine too, however preferably they are small in size (bug fixes or quick optimizations). Otherwise, please create your proposal as an issue to gather feedback.
+Bug reports and feature requests through the issues tab are welcomed! Pull requests are fine too, however preferably they are small in size (bug fixes or optimizations). Otherwise, please create your proposal as an issue to gather feedback.
 
 ## Notice
 Defective Engine is still in early development. The engine is already very capable, although, if you plan to develop a mod, there are a couple of things to take into consideration:
-- I use many placeholder levels to test development features, which you would want to remove if you make a mod. All of the current placeholders will be replaced with a coherent modding example once the engine nears a full release.
-- The engine is not super beginner friendly! There isn't a ton of documentation right now and you can cause a LOT of confusing crashes if you don't know what you are doing! Error handling and documentation will be significantly improved in the near future.
+- Many placeholder levels are currently in-use to test engine features. You would want to remove these if you make a mod. In the future, all placeholder levels will be removed in favor of a finished modding example.
+- Defective Engine is not super beginner friendly! There isn't a ton of documentation right now and you can cause a LOT of confusing crashes if you don't know what you are doing! Error handling and documentation will be significantly improved in the near future.

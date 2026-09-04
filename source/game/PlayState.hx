@@ -235,6 +235,8 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         
         FlxG.console.registerObject("game", this);
 
+        gameCamera.bgColor.alpha = 0;
+
         gameCamera.filters = new Array<BitmapFilter>();
         
         hudCamera = new FlxCamera();
