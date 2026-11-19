@@ -22,12 +22,7 @@ class WeekData
         levels = new Array<LevelData>();
     }
 
-    /**
-     * Returns a translated week name that we can use when evaluating class paths. For example, the name
-     * "The Week with Multiple Words" would translate to "theweekwithmultiplewordsw".
-     * @return String
-     */
-    public function toString():String
+    public function getClassPath():String
     {
         return '${name.split(" ").join("").toLowerCase()}w';
     }

@@ -18,7 +18,7 @@ class ChartBuilder
 {
     public static function buildFromLevel(level:LevelData):Chart
     {
-        var prefix:String = Paths.data('game/levels/${level.name}');
+        var prefix:String = Paths.data(level.getFilePath());
 
         var suffix:String = "";
 

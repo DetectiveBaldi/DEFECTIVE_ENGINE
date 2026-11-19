@@ -10,6 +10,7 @@ import flixel.FlxObject;
 import flixel.FlxState;
 import flixel.FlxSubState;
 import flixel.group.FlxGroup;
+import flixel.group.FlxSpriteContainer.FlxTypedSpriteContainer;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
@@ -81,19 +82,19 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
             throw "`level` is `null`. Make sure you added your level to `data.Playlist`!";
 
         // Try to find a level class with the desired difficulty.
-        var c:Class<Dynamic> = Type.resolveClass(level.toString());
+        var c:Class<Dynamic> = Type.resolveClass(level.getClassPath());
 
         if (c == null)
         {
             // Try to find a level class with no difficulty.
-            var level:LevelData = {week: null, name: level.name}
+            var fixedLevel:LevelData = {week: null, name: level.name}
 
-            c = Type.resolveClass(level.toString());
+            c = Type.resolveClass(fixedLevel.getClassPath());
 
             // Give up and fall back to the default `game.levels.LevelL` class.
             if (c == null)
             {
-                trace('Couldn\'t generate level class, make sure it is in the correct path (`${PlayState.level.toString()}`)!');
+                trace('Couldn\'t generate level class, make sure it is in the correct path (`${level.getClassPath()}`)!');
 
                 trace("Falling back to `game.levels.LevelL`!");
 
@@ -214,7 +215,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     @:noCompletion
     function get_oppStrumline():Strumline
     {
-        return playField.opponentStrumline;
+        return playField.oppStrumline;
     }
 
     public var plrStrumline(get, never):Strumline;
@@ -222,7 +223,7 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
     @:noCompletion
     function get_plrStrumline():Strumline
     {
-        return playField.playerStrumline;
+        return playField.plrStrumline;
     }
 
     public var countdown:Countdown;
@@ -322,6 +323,10 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
         add(playField);
 
+        fillOppNoteData();
+
+        fillPlrNoteData();
+
         fadeInStrums();
 
         #if !debug
@@ -330,23 +335,15 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         healthBar.onEmptied.add(gameOver);
         #end
 
-        oppStrumline.charGroup = opponents;
-
-        oppStrumline.spectators = spectators;
-
         oppStrumline.vocals.pushMany(mainVocals, opponentVocals);
-
-        plrStrumline.charGroup = players;
-
-        plrStrumline.spectators = spectators;
 
         plrStrumline.vocals.pushMany(mainVocals, playerVocals);
 
-        spectators.group.memberAdded.add((spectator:Character) -> spectator.strumline = oppStrumline);
+        spectators.group.memberAdded.add((spectator:Character) -> {oppStrumline.spectators.push(spectator); plrStrumline.spectators.push(spectator);});
 
-        opponents.group.memberAdded.add((opponent:Character) -> opponent.strumline = oppStrumline);
+        opponents.group.memberAdded.add((opponent:Character) -> {oppStrumline.characters.push(opponent);});
 
-        players.group.memberAdded.add((player:Character) -> player.strumline = plrStrumline);
+        players.group.memberAdded.add((player:Character) -> {plrStrumline.characters.push(player);});
 
         if (spectator != null)
             spectators.add(spectator);
@@ -507,6 +504,16 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         }
 
         eventIndex++;
+    }
+
+    public function fillOppNoteData():Void
+    {
+        oppStrumline.noteData = chart.notes.filter((n:NoteData) -> n.lane == 0.0);
+    }
+
+    public function fillPlrNoteData():Void
+    {
+        plrStrumline.noteData = chart.notes.filter((n:NoteData) -> n.lane == 1.0);
     }
 
     public function fadeInStrums():Void
@@ -674,6 +681,58 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         FlxG.resetState();
     }
 
+    public function changeTime(newTime:Float):Void
+    {
+        if (startingSong)
+            return;
+
+        if (conductor.time == newTime)
+            return;
+
+        if (conductor.time > newTime)
+        {
+            pauseMusic();
+
+            setMusicTime(newTime);
+
+            conductor.time = newTime;
+            
+            playField.noteSpawner.forceNoteIndexTo(newTime);
+
+            playField.noteSpawner.clearNotesBefore(newTime);
+
+            // Rewind events!
+            eventIndex = 0;
+        
+            var event:EventData = chart.events[eventIndex];
+
+            while (eventIndex < chart.events.length && event.time <= newTime)
+            {
+                eventIndex++;
+                
+                event = chart.events[eventIndex];
+            }
+
+            resumeMusic();
+        }
+        else
+        {
+            pauseMusic();
+
+            setMusicTime(newTime);
+
+            playField.noteSpawner.forceNoteIndexTo(newTime);
+
+            while (conductor.time < newTime)
+            {
+                @:privateAccess
+                FlxG.game.step();
+            }
+
+            resumeMusic();
+        }
+    }
+
     public function getSpectator(name:String):Character
     {
         return spectators.group.getFirst((spectator:Character) -> spectator.config.name == name);
@@ -691,34 +750,14 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
 
     public function updateHealthBar():Void
     {
-        var playAsWho:Int = Std.parseInt(CompilerTools.getDefine("PLAY_AS_WHO")) ?? 1;
-
-        var playAsOpponent:Bool = playAsWho == 0;
-
         var healthBar:HealthBar = playField.healthBar;
-
-        healthBar.fillDirection = playAsOpponent ? LEFT_TO_RIGHT : RIGHT_TO_LEFT;
-
+        healthBar.fillDirection = RIGHT_TO_LEFT;
         var oppColor:FlxColor = FlxColor.fromString(opponent.config.healthColor);
-
         var plrColor:FlxColor = FlxColor.fromString(player.config.healthColor);
-
-        healthBar.emptiedSide.color = playAsOpponent ? plrColor : oppColor;
-
-        healthBar.filledSide.color = playAsOpponent ? oppColor : plrColor;
-
-        if (playAsOpponent)
-        {
-            healthBar.opponentIcon.setCharacter(player.config.healthIcon);
-
-            healthBar.playerIcon.setCharacter(opponent.config.healthIcon);
-        }
-        else
-        {
-            healthBar.opponentIcon.setCharacter(opponent.config.healthIcon);
-
-            healthBar.playerIcon.setCharacter(player.config.healthIcon);
-        }
+        healthBar.emptiedSide.color = oppColor;
+        healthBar.filledSide.color = plrColor;
+        healthBar.opponentIcon.setCharacter(opponent.config.healthIcon);
+        healthBar.playerIcon.setCharacter(player.config.healthIcon);
     }
 
     public function getStartingCamFocusEvent():EventData
@@ -821,6 +860,20 @@ class PlayState extends FlxState implements IBeatDispatcher implements ISequence
         opponentVocals?.resume();
 
         playerVocals?.resume();
+    }
+
+    public function setMusicTime(time:Float):Void
+    {
+        instrumental.time = time;
+
+        if (mainVocals != null)
+            mainVocals.time = time;
+
+        if (opponentVocals != null)
+            opponentVocals.time = time;
+
+        if (playerVocals != null)
+            playerVocals.time = time;
     }
 
     public function resyncVocals():Void

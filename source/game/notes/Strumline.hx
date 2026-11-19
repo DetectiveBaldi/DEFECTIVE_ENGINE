@@ -17,6 +17,7 @@ import flixel.util.FlxSignal.FlxTypedSignal;
 import core.AssetCache;
 import core.Options;
 import core.Paths;
+import data.Chart;
 import data.KeyParams;
 import game.notes.events.GhostTapEvent;
 import game.notes.events.NoteHitEvent;
@@ -40,6 +41,10 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
     {
         return beatDispatcher?.conductor;
     }
+
+    public var noteData:Array<NoteData>;
+
+    public var noteIndex:Int;
 
     public var keyCount:Int;
 
@@ -115,9 +120,9 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
     public var botplay:Bool;
 
-    public var charGroup:FlxTypedSpriteGroup<Character>;
+    public var characters:Array<Character>;
 
-    public var spectators:FlxTypedSpriteGroup<Character>;
+    public var spectators:Array<Character>;
 
     public var charList:Array<Character>;
 
@@ -128,6 +133,10 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         super();
 
         this.beatDispatcher = beatDispatcher;
+
+        noteData = new Array<NoteData>();
+
+        noteIndex = 0;
 
         this.keyCount = keyCount;
 
@@ -187,6 +196,10 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         scrollSpeed = 1.0;
 
         botplay = true;
+
+        characters = new Array<Character>();
+
+        spectators = new Array<Character>();
 
         vocals = new Array<FlxSound>();
     }
@@ -378,7 +391,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
 
         trails.destroy();
 
-        noteSplashes.destroy();
+        noteSplashes?.destroy();
 
         onNoteSpawn = cast FlxDestroyUtil.destroy(onNoteSpawn);
 
@@ -795,8 +808,10 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         if (note?.kind?.noAnimation)
             return charList;
 
+        var charsToPull:Array<Character> = characters;
+
         if (note?.kind?.specSing)
-            charGroup = spectators;
+            charsToPull = spectators;
 
         if (note?.kind?.charIds != null)
         {
@@ -806,7 +821,7 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
             {
                 var id:Int = note.kind.charIds[i];
 
-                var char:Character = charGroup.members[id] ?? charGroup.members[0];
+                var char:Character = charsToPull[id] ?? charsToPull[0];
 
                 if (!charList.contains(char))
                     charList.push(char);
@@ -814,13 +829,14 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         }
         else
         {
-            for (i in 0 ... charGroup.members.length)
-                charList.push(charGroup.members[i]);
+            for (i in 0 ... charsToPull.length)
+                charList.push(charsToPull[i]);
         }
 
         return charList;
     }
 
+    // TODO: Run more tests! 
     public function playCharSingAnims(note:Note, direction:Int, miss:Bool, hold:Bool):Void
     {
         getCharList(note);
@@ -828,11 +844,30 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
         if (note?.kind?.noAnimation)
             return;
 
+        var animSuffix:String = "";
+
+        if (note?.kind?.altAnimation)
+            animSuffix += "-alt";
+
+        var dir:String = convertDirectionToAnim(direction, true);
+
+        var animToPlay:String = 'Sing${dir.toUpperCase()}';
+
+        if (miss)
+            animToPlay += "MISS";
+
+        var animWithSuffix:String = animToPlay + animSuffix;
+
+        var dir:String = convertDirectionToAnim(direction, true);
+
         for (i in 0 ... charList.length)
         {
             var character:Character = charList[i];
 
             if (character.skipSing)
+                continue;
+
+            if (!character.animation.exists(animToPlay) && !character.animation.exists(animWithSuffix))
                 continue;
 
             character.holdTimer = 0.0;
@@ -848,30 +883,19 @@ class Strumline extends FlxTypedSpriteGroup<Strum>
                 }
             }
 
-            var animSuffix:String = "";
-
-            if (note?.kind?.altAnimation)
-                animSuffix += "-alt";
-
-            var dir:String = convertDirectionToAnim(direction, true);
-
             if (hold && character.animation.name.contains(dir))
+            {
+                character.strumline = this;
+
                 continue;
+            }
 
-            var animToPlay:String = 'Sing${dir.toUpperCase()}';
-
-            if (miss)
-                animToPlay += "MISS";
-
-            var animWithSuffix:String = animToPlay + animSuffix;
+            character.strumline = this;
 
             if (character.animation.exists(animWithSuffix))
                 character.animation.play(animWithSuffix, true);
             else
-            {
-                if (character.animation.exists(animToPlay))
-                    character.animation.play(animToPlay, true);
-            }
+                character.animation.play(animToPlay, true);
 
             setCharAnimsActive(note, !hold);
         }

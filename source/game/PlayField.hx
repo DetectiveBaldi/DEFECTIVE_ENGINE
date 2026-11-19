@@ -84,9 +84,9 @@ class PlayField extends FlxGroup
 
     public var strumlines:FlxTypedGroup<Strumline>;
 
-    public var opponentStrumline:Strumline;
+    public var oppStrumline:Strumline;
 
-    public var playerStrumline:Strumline;
+    public var plrStrumline:Strumline;
 
     public function new(beatDispatcher:IBeatDispatcher, sequenceHandler:ISequenceHandler, chart:Chart, song:FlxSound):Void
     {
@@ -103,96 +103,56 @@ class PlayField extends FlxGroup
         playStats = {score: 0, combo: 0, hits: 0, misses: 0, bonus: 0.0}
 
         timeGauge = new FlxRadialGauge();
-
         timeGauge.active = false;
-
         timeGauge.antialiasing = true;
-
         timeGauge.makeShapeGraphic(CIRCLE, 56, 0, FlxColor.WHITE);
-
         timeGauge.setPosition(timeGauge.getCenterX(), Options.downscroll ? 108.0 : FlxG.height - timeGauge.height - 108.0);
-
         add(timeGauge);
 
         timeText = new FlxText(0.0, 0.0, timeGauge.width, "-:--", 36);
-
         timeText.antialiasing = true;
-
         timeText.font = Paths.ttf("assets/fonts/VCR OSD Mono");
-
         timeText.alignment = CENTER;
-
         timeText.setBorderStyle(OUTLINE, FlxColor.BLACK, 2.2);
-
         timeText.centerTo(timeGauge);
-
         add(timeText);
 
         scoreText = new FlxText(0.0, 0.0, FlxG.width, "", 20);
-
         scoreText.antialiasing = true;
-
         scoreText.font = Paths.ttf("assets/fonts/VCR OSD Mono");
-
         scoreText.alignment = CENTER;
-
         scoreText.setBorderStyle(OUTLINE, FlxColor.BLACK, 2.2);
-
         scoreText.setPosition(scoreText.getCenterX(), Options.downscroll ? 25.0 : (FlxG.height - scoreText.height) - 25.0);
-
         add(scoreText);
-
-        scorePopup = new ScorePopup();
-        
-        add(scorePopup);
-
         updateScoreText();
 
+        scorePopup = new ScorePopup();
+        add(scorePopup);
+
         healthBar = new HealthBar(0.0, 0.0, beatDispatcher);
-
         healthBar.setPosition(healthBar.getCenterX(), Options.downscroll ? (FlxG.height - healthBar.height) - 620.0 : 620.0);
-
         add(healthBar);
 
-        noteSpawner = new NoteSpawner(beatDispatcher, chart.notes);
-
+        noteSpawner = new NoteSpawner(beatDispatcher);
         add(noteSpawner);
 
         strumlines = new FlxTypedGroup<Strumline>();
-
         add(strumlines);
-
-        strumlines.memberAdded.add(onAddStrumline);
 
         var keyCount:Int = chart.keyCount;
 
-        opponentStrumline = new Strumline(beatDispatcher, keyCount);
+        oppStrumline = addStrumline();
+        oppStrumline.visible = !Options.middlescroll;
+        oppStrumline.setPosition(160.0 / keyCount, oppStrumline.downscroll ? FlxG.height - oppStrumline.height - 40.0 : 40.0);
 
-        opponentStrumline.visible = !Options.middlescroll;
-
-        setOppStrumlinePos(keyCount);
-
-        strumlines.add(opponentStrumline);
-
-        playerStrumline = new Strumline(beatDispatcher, keyCount);
-
-        setPlrStrumlinePos(keyCount);
-
-        strumlines.add(playerStrumline);
-
-        var playAsWho:Int = Std.parseInt(CompilerTools.getDefine("PLAY_AS_WHO")) ?? 1;
-
-        var strumline:Strumline = strumlines.members[playAsWho];
-
-        strumline.botplay = Options.botplay;
-        
-        strumline.onNoteHit.add(noteHit);
-
-        strumline.onNoteMiss.add(noteMiss);
-
-        strumline.onSustainHold.add(sustainHold);
-
-        strumline.onGhostTap.add(ghostTap);
+        plrStrumline = addStrumline();
+        plrStrumline.onNoteHit.add(noteHit);
+        plrStrumline.onNoteMiss.add(noteMiss);
+        plrStrumline.onSustainHold.add(sustainHold);
+        plrStrumline.onGhostTap.add(ghostTap);
+        plrStrumline.botplay = Options.botplay;
+        plrStrumline.setPosition(Options.middlescroll ? plrStrumline.getCenterX() : FlxG.width - plrStrumline.width - 160.0 / keyCount,
+            plrStrumline.downscroll ? FlxG.height - plrStrumline.height - 40.0 : 40.0);
     }
 
     override function update(elapsed:Float):Void
@@ -221,22 +181,13 @@ class PlayField extends FlxGroup
         }
 
         var score:Int = playStats.score;
-
         var misses:Int = playStats.misses;
-
         var accuracy:Float = FlxMath.roundDecimal(playStats.accuracy, 2);
 
         scoreText.text = 'Score: ${score}';
 
         if (!Options.botplay)
             scoreText.text += ' | Misses: ${misses} | Accuracy: ${accuracy}%';
-    }
-
-    public function onAddStrumline(strumline:Strumline):Void
-    {
-        noteSpawner.strumlines.push(strumline);
-        
-        strumline.scrollSpeed = chart.scrollSpeed;
     }
 
     public function noteHit(ev:NoteHitEvent):Void
@@ -263,9 +214,7 @@ class PlayField extends FlxGroup
         }
 
         playStats.combo++;
-
         playStats.hits++;
-
         playStats.bonus += rating.bonus;
 
         updateScoreText();
@@ -273,7 +222,6 @@ class PlayField extends FlxGroup
         if (!strumline.botplay)
         {
             scorePopup.showRating(rating);
-
             scorePopup.showCombo(playStats.combo);
         }
 
@@ -286,9 +234,7 @@ class PlayField extends FlxGroup
             return;
         
         playStats.score -= 500;
-
         playStats.combo = 0;
-
         playStats.misses++;
 
         healthBar.value -= note.missHealth;
@@ -311,7 +257,6 @@ class PlayField extends FlxGroup
             return;
 
         playStats.score -= 500;
-
         playStats.misses++;
 
         healthBar.value -= 2.0;
@@ -319,14 +264,12 @@ class PlayField extends FlxGroup
         updateScoreText();
     }
 
-    public function setOppStrumlinePos(keyCount:Int):Void
+    public function addStrumline():Strumline
     {
-        opponentStrumline.setPosition(160.0 / keyCount, opponentStrumline.downscroll ? FlxG.height - opponentStrumline.height - 40.0 : 40.0);
-    }
-
-    public function setPlrStrumlinePos(keyCount:Int):Void
-    {
-        playerStrumline.setPosition(Options.middlescroll ? playerStrumline.getCenterX() : FlxG.width - playerStrumline.width - 160.0 / keyCount,
-            playerStrumline.downscroll ? FlxG.height - playerStrumline.height - 40.0 : 40.0);
+        var strumline:Strumline = new Strumline(beatDispatcher, chart.keyCount);
+        strumline.scrollSpeed = chart.scrollSpeed;
+        strumlines.add(strumline);
+        noteSpawner.strumlines.push(strumline);
+        return strumline;
     }
 }

@@ -30,8 +30,6 @@ class NoteSpawner extends FlxBasic
         return beatDispatcher?.conductor;
     }
 
-    public var noteData:Array<NoteData>;
-
     public var strumlines:Array<Strumline>;
 
     public var notes:Array<Note>;
@@ -40,17 +38,13 @@ class NoteSpawner extends FlxBasic
 
     public var trails:Array<SustainTrail>;
 
-    public var noteIndex:Int;
-
-    public function new(beatDispatcher:IBeatDispatcher, noteData:Array<NoteData>):Void
+    public function new(beatDispatcher:IBeatDispatcher):Void
     {
         super();
 
         visible = false;
 
         this.beatDispatcher = beatDispatcher;
-        
-        this.noteData = noteData;
 
         strumlines = new Array<Strumline>();
 
@@ -59,136 +53,140 @@ class NoteSpawner extends FlxBasic
         sustains = new Array<Sustain>();
 
         trails = new Array<SustainTrail>();
-
-        noteIndex = 0;
     }
 
     override function update(elapsed:Float):Void
     {
         super.update(elapsed);
 
-        while (noteIndex < noteData.length)
+        for (strumline in strumlines)
         {
-            var customNoteData:NoteData = noteData[noteIndex];
+            var noteData:Array<NoteData> = strumline.noteData;
 
-            var strumline:Strumline = strumlines[customNoteData.lane];
+            var noteIndex:Int = strumline.noteIndex;
 
-            var spawnDistanceMs:Float = camera.height / 0.45 / strumline.scrollSpeed;
-
-            if (customNoteData.time >= conductor.time + spawnDistanceMs)
-                break;
-
-            var note:Note = null;
-
-            for (i in 0 ... notes.length)
+            while (noteIndex < noteData.length)
             {
-                var loopNote:Note = notes[i];
+                var customNoteData:NoteData = noteData[noteIndex];
 
-                if (!loopNote.exists && customNoteData.kind.type == loopNote.kind.type)
-                {
-                    note = loopNote;
+                var spawnDistanceMs:Float = camera.height / 0.45 / strumline.scrollSpeed;
 
+                if (customNoteData.time >= conductor.time + spawnDistanceMs)
                     break;
-                }
-            }
 
-            if (note == null)
-                note = noteFactory();
+                var note:Note = null;
 
-            note.data = customNoteData;
-
-            note.revive();
-            
-            note.setPosition(FlxG.width, FlxG.height);
-
-            note.strumline = strumline;
-
-            notes.push(note);
-
-            strumline.notes.add(note);
-
-            strumline.onNoteSpawn.dispatch(note);
-
-            if (note.length > 0.0)
-            {
-                var sustain:Sustain = null;
-
-                for (i in 0 ... sustains.length)
+                for (i in 0 ... notes.length)
                 {
-                    var loopSustain:Sustain = sustains[i];
+                    var loopNote:Note = notes[i];
 
-                    if (!loopSustain.exists)
+                    if (!loopNote.exists && customNoteData.kind.type == loopNote.kind.type)
                     {
-                        sustain = loopSustain;
-                        
+                        note = loopNote;
+
                         break;
                     }
                 }
 
-                if (sustain == null)
-                    sustain = sustainFactory();
+                if (note == null)
+                    note = noteFactory(customNoteData);
 
-                sustain.frames = note.frames;
+                note.data = customNoteData;
 
-                sustain.addAnimations();
+                note.revive();
 
-                sustain.revive();
+                note.setPosition(FlxG.width, FlxG.height);
 
-                sustain.setPosition(FlxG.width, FlxG.height);
+                note.strumline = strumline;
 
-                sustain.note = note;
+                notes.push(note);
 
-                sustains.push(sustain);
+                strumline.notes.add(note);
 
-                strumline.sustains.add(sustain);
+                strumline.onNoteSpawn.dispatch(note);
 
-                note.sustain = sustain;
-
-                var trail:SustainTrail = null;
-
-                for (i in 0 ... trails.length)
+                if (note.length > 0.0)
                 {
-                    var loopTrail:SustainTrail = trails[i];
+                    var sustain:Sustain = null;
 
-                    if (!loopTrail.exists)
+                    for (i in 0 ... sustains.length)
                     {
-                        trail = loopTrail;
+                        var loopSustain:Sustain = sustains[i];
 
-                        break;
+                        if (!loopSustain.exists)
+                        {
+                            sustain = loopSustain;
+
+                            break;
+                        }
                     }
+
+                    if (sustain == null)
+                        sustain = sustainFactory();
+
+                    sustain.frames = note.frames;
+
+                    sustain.addAnimations();
+
+                    sustain.revive();
+
+                    sustain.setPosition(FlxG.width, FlxG.height);
+
+                    sustain.note = note;
+
+                    sustains.push(sustain);
+
+                    strumline.sustains.add(sustain);
+
+                    note.sustain = sustain;
+
+                    var trail:SustainTrail = null;
+
+                    for (i in 0 ... trails.length)
+                    {
+                        var loopTrail:SustainTrail = trails[i];
+
+                        if (!loopTrail.exists)
+                        {
+                            trail = loopTrail;
+
+                            break;
+                        }
+                    }
+
+                    if (trail == null)
+                        trail = trailFactory();
+
+                    trail.frames = sustain.frames;
+
+                    trail.addAnimations();
+
+                    trail.revive();
+
+                    trail.setPosition(FlxG.width, FlxG.height);
+
+                    trail.flipY = strumline.downscroll;
+
+                    trail.note = note;
+
+                    if (!trails.contains(trail))
+                        trails.push(trail);
+
+                    strumline.trails.add(trail);
+
+                    note.trail = trail;
                 }
-                
-                trail = trailFactory();
 
-                trail.frames = sustain.frames;
-
-                trail.addAnimations();
-
-                trail.revive();
-
-                trail.setPosition(FlxG.width, FlxG.height);
-
-                trail.flipY = strumline.downscroll;
-
-                trail.note = note;
-
-                if (!trails.contains(trail))
-                    trails.push(trail);
-
-                strumline.trails.add(trail);
-
-                note.trail = trail;
+                noteIndex++;
             }
 
-            noteIndex++;
+            strumline.noteIndex = noteIndex;
         }
     }
 
     override function destroy():Void
     {
         super.destroy();
-
-        noteData = null;
 
         strumlines = null;
 
@@ -197,6 +195,44 @@ class NoteSpawner extends FlxBasic
         sustains = sustains.destroyArray();
 
         trails = trails.destroyArray();
+    }
+
+    public function forceNoteIndexTo(newTime:Float):Void
+    {
+        for (strumline in strumlines)
+        {
+            var noteData:Array<NoteData> = strumline.noteData;
+
+            var noteIndex:Int = 0;
+
+            while (noteIndex < noteData.length && noteData[noteIndex].time <= newTime)
+                noteIndex++;
+
+            strumline.noteIndex = noteIndex;
+        }
+    }
+
+    public function clearNotesBefore(newTime:Float):Void
+    {
+        for (strumline in strumlines)
+        {
+            var i:Int = strumline.notes.members.length - 1;
+
+            while (i >= 0)
+            {
+                var note:Note = strumline.notes.members[i];
+
+                i--;
+
+                if (!note.exists)
+                    continue;
+
+                if (note.time + note.length >= newTime)
+                    continue;
+
+                strumline.removeNote(note);
+            }
+        }
     }
 
     /**
@@ -228,10 +264,8 @@ class NoteSpawner extends FlxBasic
      * If you're creating a custom note type, make sure to add a case for it here!
      * @return `Note`
      */
-    public function noteFactory():Note
+    public function noteFactory(noteData:NoteData):Note
     {
-        var noteData:NoteData = noteData[noteIndex];
-
         var noteClass:Class<Note> = resolveNoteClass(noteData);
 
         return switch (noteClass:Class<Note>)

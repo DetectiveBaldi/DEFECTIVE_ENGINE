@@ -31,11 +31,7 @@ class TaimuresuL extends LevelL
     {
         oppStrumline.setKeyCount(keyCount);
 
-        playField.setOppStrumlinePos(keyCount);
-
         plrStrumline.setKeyCount(keyCount);
-        
-        playField.setPlrStrumlinePos(keyCount);
         
         return keyCount;
     }

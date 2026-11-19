@@ -108,7 +108,7 @@ class Character extends FlxSprite
 
         calcOffsetsByScale();
 
-        if (conductor == null || strumline == null)
+        if (conductor == null)
             return;
 
         if (isSinging())
@@ -120,8 +120,12 @@ class Character extends FlxSprite
             if ((animation.name ?? "").endsWith("MISS"))
                 singTimeSec *= 2.0;
 
-            if (holdTimer >= singTimeSec && !strumline.keysHeld.contains(true))
+            var isHeld:Bool = strumline?.keysHeld?.contains(true) ?? false;
+
+            if (holdTimer >= singTimeSec && !isHeld)
             {
+                strumline = null;
+
                 holdTimer = 0.0;
                 
                 dance(true);

@@ -38,36 +38,44 @@ class LevelData
         difficulty = "Normal";
     }
 
-    /**
-     * Returns a translated level path that links to a real class. For example, the name
-     * "The Level with Multiple Words" would translate to "game.levels.TheLWMWL".
-     * @return String
-     */
-    public function toString():String
+    public function getFileName():String
+    {
+        var split:Array<String> = name.split(" ");
+
+        for (i in 1 ... split.length)
+        {
+            var s:String = split[i];
+
+            split[i] = s.charAt(0).toUpperCase();
+        }
+
+        return '${split.join("")}L';
+    }
+
+    public function getClassPath():String
     {
         var path:String = "game.levels";
 
         if (week != null)
-            path += '.${week.toString()}';
-
-        var nameSplit:Array<String> = name.split(" ");
-
-        for (i in 1 ... nameSplit.length)
-        {
-            var word:String = nameSplit[i];
-
-            nameSplit[i] = word.charAt(0).toUpperCase();
-        }
-
-        path += '.${nameSplit.join("")}';
-
-        var difficulty:String = difficulty.split(" ").join("");
+            path += '.${week.getClassPath()}';
 
         if (difficulty != "Normal")
-            path += '_${difficulty.toUpperCase()}';
+            path += '.diff_${difficulty.toLowerCase()}';
 
-        path += "L";
+        path += '.${getFileName()}';
 
         return path;
+    }
+
+    public function getFilePath(sep:String = "/"):String
+    {
+        var path:String = "game/levels";
+
+        if (week != null)
+            path += '/${week.getClassPath()}';
+
+        path += '/${name}';
+
+        return path.replace("/", sep);
     }
 }
