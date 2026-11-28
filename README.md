@@ -1,6 +1,10 @@
 # Defective Engine
 ![Defective](resources/icon-1024.png)
 
+*"Most performant FNF' engine"*
+
+https://github.com/user-attachments/assets/234795a2-49b2-40b2-b312-c145de7461d3
+
 ## What is Defective Engine?
 Defective Engine is a custom Friday Night Funkin' engine that offers an efficient source code modding experience.
 
