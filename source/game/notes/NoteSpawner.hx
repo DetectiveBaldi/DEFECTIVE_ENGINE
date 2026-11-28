@@ -218,7 +218,7 @@ class NoteSpawner extends FlxBasic
         {
             var i:Int = strumline.notes.members.length - 1;
 
-            while (i >= 0)
+            while (i >= 0.0)
             {
                 var note:Note = strumline.notes.members[i];
 
